@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en" class="is-loading">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Concierge</title>
+    <script defer src="./js/main.js"></script>
+    <link rel="stylesheet" href="./style.css">
+  </head>
+
+<body data-page="home" id="top">
+  <div class="loader" data-loader>
+    <div class="loader__mark">
+      <img class="loader__logo" src="./assets/logo.svg" alt="Concierge Tbilisi" width="164" height="100" />
+      <p class="loader__status" role="status">Loading ...</p>
+    </div>
+  </div>
+  <noscript>
+    <style>
+      .loader {
+        display: none !important;
+      }
+
+      html.is-loading,
+      html.is-loading body {
+        overflow: auto !important;
+      }
+
+      .services__line-text {
+        transform: none !important;
+        white-space: normal !important;
+      }
+    </style>
+  </noscript>
+  <header class="header">
+    <button class="header__button" type="button">get in touch</button>
+    <a class="header__logo" href="#top">
+      <img src="./assets/logo.svg" alt="Concierge Tbilisi" width="124" height="75" />
+    </a>
+    <button class="header__menu" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav"
+      aria-label="Open menu">
+      <span class="header__menu-line"></span>
+      <span class="header__menu-line"></span>
+    </button>
+  </header>
+  <nav class="site-nav" id="site-nav" data-nav aria-hidden="true" aria-label="Menu">
+    <div class="site-nav__languages" role="group" aria-label="Language">
+      <span class="site-nav__diamond" data-lang-diamond aria-hidden="true"></span>
+      <button class="site-nav__language is-current" type="button" data-lang="en" lang="en" aria-pressed="true">
+        <span>EN</span>
+      </button>
+      <button class="site-nav__language" type="button" data-lang="ge" lang="ka" aria-pressed="false">
+        <span>GE</span>
+      </button>
+    </div>
+    <ul class="site-nav__list">
+      <li>
+        <a class="site-nav__link is-active" href="#top" data-nav-link aria-current="page"><span>Home page</span></a>
+      </li>
+      <li>
+        <a class="site-nav__link" href="#partners" data-nav-link><span>Partners</span></a>
+      </li>
+      <li>
+        <a class="site-nav__link" href="#case-studies" data-nav-link><span>Case studies</span></a>
+      </li>
+      <li>
+        <a class="site-nav__link" href="#reviews" data-nav-link><span>Reviews</span></a>
+      </li>
+      <li>
+        <a class="site-nav__link" href="#blog" data-nav-link><span>Blog &amp; news</span></a>
+      </li>
+      <li>
+        <a class="site-nav__link" href="#contact" data-nav-link><span>Contact</span></a>
+      </li>
+    </ul>
+    <div class="site-nav__footer">
+      <div class="site-nav__contact">
+        <p class="site-nav__label">Email</p>
+        <a class="site-nav__value" href="mailto:hello@concierge.ge">hello@concierge.ge</a>
+      </div>
+      <div class="site-nav__contact">
+        <p class="site-nav__label">Phone</p>
+        <a class="site-nav__value" href="tel:+9954747447">+995 47 474 47</a>
+      </div>
+      <div class="site-nav__follow">
+        <p class="site-nav__label">Follow Us</p>
+        <ul class="site-nav__social">
+          <li><a href="#">Facebook</a></li>
+          <li><a href="#">Linkedin</a></li>
+          <li><a href="#">Instagram</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+  <main id="main">
+    <div class="hero-stage" data-hero-stage>
+      <canvas class="hero__media" data-hero-sequence aria-hidden="true"></canvas>
+      <div class="hero__vignette" data-hero-vignette aria-hidden="true"></div>
+      <section class="hero" data-section data-hero-copy>
+        <div class="hero__shade" aria-hidden="true"></div>
+        <h1 class="hero__title">
+          <span class="hero__line"><span class="hero__line-text">Georgia’s #1</span></span>
+          <span class="hero__line"><span class="hero__line-text">Travel &amp; Event</span></span>
+          <span class="hero__line"><span class="hero__line-text">Concierge</span></span>
+        </h1>
+        <p class="hero__scroll">
+          <span>Scroll down</span>
+          <span class="hero__scroll-line" aria-hidden="true"></span>
+        </p>
+      </section>
+      <section class="hero" data-section data-hero-copy>
+        <div class="hero__shade" aria-hidden="true"></div>
+        <div class="hero__copy">
+          <p class="hero__title" aria-hidden="true">
+            <span class="hero__line"><span class="hero__line-text">Georgia’s #1</span></span>
+            <span class="hero__line"><span class="hero__line-text">Travel &amp; Event</span></span>
+            <span class="hero__line"><span class="hero__line-text">Concierge</span></span>
+          </p>
+          <p class="hero__description">
+            <span class="hero__line"><span class="hero__line-text">Beyond Travel. Beyond Events. Beyond
+                Expectations.</span></span>
+            <span class="hero__line"><span class="hero__line-text">Discover Georgia through experiences few others
+                can</span></span>
+            <span class="hero__line"><span class="hero__line-text">access—and celebrate life’s defining moments
+                through</span></span>
+            <span class="hero__line"><span class="hero__line-text">events created exclusively for you.</span></span>
+          </p>
+        </div>
+        <p class="hero__scroll">
+          <span>Scroll down</span>
+          <span class="hero__scroll-line" aria-hidden="true"></span>
+        </p>
+      </section>
+      <section class="hero" data-section>
+        <p class="hero__scroll">
+          <span>Scroll down</span>
+          <span class="hero__scroll-line" aria-hidden="true"></span>
+        </p>
+      </section>
+      <section class="hero" data-section data-hero-copy>
+        <div class="hero__copy">
+        <div class="hero__shade" aria-hidden="true"></div>
+        <p class="hero__title" aria-hidden="true">
+          <span class="hero__line"><span class="hero__line-text">You Arrive. </span></span>
+          <span class="hero__line"><span class="hero__line-text">We Take Care </span></span>
+          <span class="hero__line"><span class="hero__line-text">of Everything Else.</span></span>
+        </p>
+        <p class="hero__description">
+          <span class="hero__line"><span class="hero__line-text">Your One Trusted Point of Access for </span></span>
+          <span class="hero__line"><span class="hero__line-text">Business and Leisure in Georgia</span></span>
+          <span class="hero__line"><span class="hero__line-text">From airport fast-track and seamless business support
+              to </span></span>
+          <span class="hero__line"><span class="hero__line-text">exclusive events and hidden local gems, every detail is </span></span>
+          <span class="hero__line"><span class="hero__line-text">thoughtfully arranged around you. </span></span>
+        </p>
+        </div>
+        <p class="hero__scroll">
+          <span>Scroll down</span>
+          <span class="hero__scroll-line" aria-hidden="true"></span>
+        </p>
+      </section>
+    </div>
+
+    <section class="services" id="services" data-section data-services>
+      <svg class="services__lines" viewBox="0 0 1920 1400" preserveAspectRatio="none" fill="none" aria-hidden="true">
+        <g stroke="#fff" stroke-opacity=".34" stroke-width="1">
+          <path vector-effect="non-scaling-stroke" pathLength="1"
+            d="M427.1,-1.9 L1746.5,165.1 L1731.5,276.1 L1287.3,432.1 L843.5,588.6" />
+          <path vector-effect="non-scaling-stroke" pathLength="1" d="M300.2,378.2 L754.2,1299.3 L855.0,1251.6" />
+        </g>
+      </svg>
+      <div class="services__layout">
+        <header class="services__intro">
+          <p class="services__eyebrow" data-lines>
+            <span class="services__line"><span class="services__line-text">Our Services</span></span>
+          </p>
+          <h2 class="services__title">
+            <span class="services__title-line" data-lines>
+              <span class="services__line"><span class="services__line-text">Four ways</span></span>
+            </span>
+            <span class="services__title-line" data-lines>
+              <span class="services__line"><span class="services__line-text">to experience Concierge
+                  Tbilisi</span></span>
+            </span>
+          </h2>
+        </header>
+
+        <article class="services__row">
+          <p class="services__index" aria-hidden="true">01</p>
+          <figure class="services__media" data-service-media>
+            <img src="./assets/wine.png" alt="Oak wine barrels stacked in a cellar" width="960" height="600" />
+            <video class="services__video" src="./assets/travel.mp4" muted loop playsinline preload="auto"
+              aria-hidden="true"></video>
+          </figure>
+          <div class="services__copy">
+            <p class="services__kicker" data-lines>
+              <span class="services__line"><span class="services__line-text">01 Concierge Travel</span></span>
+            </p>
+            <h3 class="services__headline">
+              <span class="services__headline-line" data-lines>
+                <span class="services__line"><span class="services__line-text">Travel deeper.</span></span>
+              </span>
+              <span class="services__headline-line" data-lines>
+                <span class="services__line"><span class="services__line-text">Experience more.</span></span>
+              </span>
+            </h3>
+            <p class="services__text" data-lines>
+              <span class="services__line"><span class="services__line-text">From private access to Georgia’s most
+                  remarkable places to encounters with
+                  winemakers, chefs, artists and local hosts - every journey is designed around
+                  your interests, pace and style. We take care of every detail, so you can
+                  experience Georgia effortlessly.</span></span>
+            </p>
+            <a class="services__more" href="#contact" data-lines>
+              <span class="services__line"><span class="services__line-text">Explore more</span></span>
+            </a>
+          </div>
+        </article>
+
+        <article class="services__row services__row--flip">
+          <p class="services__index" aria-hidden="true">02</p>
+          <figure class="services__media" data-service-media>
+            <img src="./assets/violin.png" alt="A violin bow drawn across the strings" width="960"
+              height="600" />
+            <video class="services__video" src="./assets/events.mp4" muted loop playsinline preload="auto"
+              aria-hidden="true"></video>
+          </figure>
+          <div class="services__copy">
+            <p class="services__kicker" data-lines>
+              <span class="services__line"><span class="services__line-text">02 Concierge Events</span></span>
+            </p>
+            <h3 class="services__headline">
+              <span class="services__headline-line" data-lines>
+                <span class="services__line"><span class="services__line-text">Moments Designed</span></span>
+              </span>
+              <span class="services__headline-line" data-lines>
+                <span class="services__line"><span class="services__line-text">to Be Remembered</span></span>
+              </span>
+            </h3>
+            <p class="services__text" data-lines>
+              <span class="services__line"><span class="services__line-text">Private celebrations, cultural evenings,
+                  corporate events and exclusive
+                  gatherings - thoughtfully created from the first idea to the final guest
+                  departure.</span></span>
+            </p>
+            <p class="services__text services__text--note" data-lines>
+              <span class="services__line"><span class="services__line-text">You imagine the moment. We bring it to
+                  life.</span></span>
+            </p>
+            <a class="services__more" href="#contact" data-lines>
+              <span class="services__line"><span class="services__line-text">Explore more</span></span>
+            </a>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+  <footer class="footer" data-footer>
+    <div class="footer__layout">
+      <nav class="footer__nav" aria-label="Footer">
+        <a class="footer__link" href="#top" aria-current="page">Home page</a>
+        <a class="footer__link" href="#about">About us</a>
+        <a class="footer__link" href="#partners">Partners</a>
+        <a class="footer__link" href="#case-studies">Case studies</a>
+        <a class="footer__link" href="#offers">Offers</a>
+        <a class="footer__link" href="#reviews">Reviews</a>
+        <a class="footer__link" href="#blog">Blog &amp; news</a>
+        <a class="footer__link" href="#contact">Contact</a>
+      </nav>
+      <div class="footer__meta">
+        <div class="footer__contact">
+          <p class="footer__label">Email</p>
+          <a class="footer__value" href="mailto:hello@concierge.ge">hello@concierge.ge</a>
+        </div>
+        <div class="footer__contact">
+          <p class="footer__label">Phone</p>
+          <a class="footer__value" href="tel:+9954747447">+995 47 474 47</a>
+        </div>
+        <div class="footer__follow">
+          <p class="footer__label">Follow Us</p>
+          <ul class="footer__social">
+            <li><a href="#">Facebook</a></li>
+            <li><a href="#">Linkedin</a></li>
+            <li><a href="#">Instagram</a></li>
+          </ul>
+        </div>
+      </div>
+      <button class="footer__top" type="button" data-footer-top aria-label="Back to top">
+        <svg viewBox="0 0 12 8" aria-hidden="true">
+          <path d="M1 7 L6 1.5 L11 7" fill="none" stroke="currentColor" stroke-width="1" />
+        </svg>
+      </button>
+    </div>
+    <p class="footer__legal">© 2026 ConcierGe Tbilisi. All rights reserved.</p>
+  </footer>
+  <nav class="sections" aria-label="Sections">
+    <ol class="sections__list">
+      <li>
+        <button class="sections__diamond is-active" type="button" data-section-link aria-current="true"
+          aria-label="Section 1"></button>
+      </li>
+      <li>
+        <button class="sections__diamond" type="button" data-section-link aria-label="Section 2"></button>
+      </li>
+      <li>
+        <button class="sections__diamond" type="button" data-section-link aria-label="Section 3"></button>
+      </li>
+      <li>
+        <button class="sections__diamond" type="button" data-section-link aria-label="Section 4"></button>
+      </li>
+    </ol>
+  </nav>
+</body>
+
+</html>
