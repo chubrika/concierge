@@ -1,4 +1,5 @@
-const FRAME_COUNT = 218;
+const FRAME_COUNT = 408;
+const FRAME_START = 92087;
 const READY_COUNT = 50;
 const MAX_DPR = 2;
 const AHEAD = 40;
@@ -50,7 +51,7 @@ const framesBase = () => {
   return 'hero-images/';
 };
 
-const frameUrl = (index) => `${base}frame_${String(index + 1).padStart(4, '0')}.webp`;
+const frameUrl = (index) => `${base}toba_webp${String(FRAME_START + index).padStart(8, '0')}.webp`;
 
 const windowFor = (index) => ({
   start: Math.max(0, index - BEHIND),
