@@ -1,0 +1,10 @@
+@use '../abstracts' as *;
+
+@include css-tokens;
+
+body {
+  font-family: var(--font-body);
+  font-weight: $font-weight-regular;
+  color: color('ink');
+  background-color: color('bg');
+}

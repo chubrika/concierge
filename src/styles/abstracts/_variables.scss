@@ -1,0 +1,143 @@
+// ---------------------------------------------------------------------------
+// Tokens. CSS custom properties are emitted once via `css-tokens`.
+// ---------------------------------------------------------------------------
+$color-bg: #fff;
+$color-bg-elevated: #f6f6f6;
+$color-ink: #111;
+$color-ink-soft: #3a3a3a;
+$color-muted: #6b6b6b;
+$color-line: #e5e5e5;
+$color-accent: #111;
+$color-inverse: #fff;
+$color-danger: #b42318;
+$color-success: #3f6b4a;
+$color-black: #111;
+$color-white: #fff;
+$color-loader: #000;
+$color-loader-edge: #242321;
+$color-diamond: #e18761;
+$color-header-button: #0e0e0e;
+$color-nav-bg: #f3eded;
+$color-nav-ink: #212121;
+$color-footer: #202020;
+$color-footer-tl: #2d2d2d;
+$color-footer-tr: #2b2b2b;
+$color-footer-bl: #303030;
+$color-footer-br: #2f2f2f;
+
+$colors: (
+  'bg': $color-bg,
+  'bg-elevated': $color-bg-elevated,
+  'ink': $color-ink,
+  'ink-soft': $color-ink-soft,
+  'muted': $color-muted,
+  'line': $color-line,
+  'accent': $color-accent,
+  'inverse': $color-inverse,
+  'danger': $color-danger,
+  'success': $color-success,
+  'black': $color-black,
+  'white': $color-white,
+  'loader': $color-loader,
+  'loader-edge': $color-loader-edge,
+  'diamond': $color-diamond,
+  'header-button': $color-header-button,
+  'nav-bg': $color-nav-bg,
+  'nav-ink': $color-nav-ink,
+  'footer': $color-footer,
+  'footer-tl': $color-footer-tl,
+  'footer-tr': $color-footer-tr,
+  'footer-bl': $color-footer-bl,
+  'footer-br': $color-footer-br,
+);
+
+$font-display: 'Bressay Display', 'Times New Roman', Times, serif;
+$font-body: 'Bressay Rg', 'Times New Roman', Times, serif;
+$font-body-regular: 'Bressay Rg', 'Times New Roman', Times, serif;
+$font-body-bold: 'Bressay Bold', 'Times New Roman', Times, serif;
+
+$font-weight-light: 300;
+$font-weight-regular: 400;
+$font-weight-medium: 500;
+$font-weight-semibold: 600;
+$font-weight-bold: 700;
+
+$leading-tight: 1.15;
+$leading-snug: 1.3;
+$leading-body: 1.6;
+
+$tracking-tight: -0.02em;
+$tracking-wide: 0.08em;
+
+$space: (
+  0: 0,
+  1: 4px,
+  2: 8px,
+  3: 12px,
+  4: 16px,
+  5: 20px,
+  6: 24px,
+  8: 32px,
+  10: 40px,
+  12: 48px,
+  16: 64px,
+  20: 80px,
+  24: 96px,
+  32: 128px,
+);
+
+$gutter-sm: 20px;
+$gutter: 40px;
+$gutter-lg: 60px;
+$gutter-xl: 80px;
+$gutter-xxl: 100px;
+
+$radius-sm: 4px;
+$radius-md: 12px;
+$radius-lg: 20px;
+$radius-pill: 999px;
+
+$shadow-soft: 0 18px 40px rgb(17 17 17 / 8%);
+$shadow-header: 0 1px 0 rgb(17 17 17 / 8%);
+
+$transition-fast: 160ms ease;
+$transition-base: 280ms ease;
+$transition-slow: 520ms cubic-bezier(0.22, 1, 0.36, 1);
+
+$header-height: 80px;
+
+$breakpoints: (
+  'sm': 576px,
+  'md': 768px,
+  'lg': 1024px,
+  'xl': 1280px,
+);
+
+$z-index: (
+  'base': 1,
+  'sections': 80,
+  'footer': 90,
+  'header': 100,
+  'nav': 150,
+  'modal': 300,
+  'toast': 400,
+  'loader': 500,
+);
+
+@mixin css-tokens {
+  :root {
+    @each $name, $value in $colors {
+      --color-#{$name}: #{$value};
+    }
+
+    --font-display: #{$font-display};
+    --font-body: #{$font-body};
+    --font-body-bold: #{$font-body-bold};
+    --font-body-regular: #{$font-body-regular};
+    --header-height: #{$header-height};
+    --gutter: #{$gutter};
+    --radius-md: #{$radius-md};
+    --shadow-soft: #{$shadow-soft};
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}

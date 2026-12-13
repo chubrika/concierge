@@ -1,0 +1,52 @@
+@use '../abstracts' as *;
+
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: z('loader');
+  display: grid;
+  place-items: center;
+  background-color: color('loader');
+  background-image: radial-gradient(
+    210% 180% at -8% 118%,
+    color('loader-edge') 0%,
+    #161514 22%,
+    color('loader') 48%
+  );
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.loader__mark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+}
+
+.loader__logo {
+  width: clamp(120px, 13vw, 164px);
+  height: auto;
+  user-select: none;
+}
+
+.loader__status {
+  margin: 0;
+  color: color('white');
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: $font-weight-regular;
+  letter-spacing: 0.42em;
+  line-height: 1;
+  text-indent: 0.42em;
+  text-transform: uppercase;
+  user-select: none;
+  opacity: 0.72;
+}
+
+html.is-loading,
+html.is-loading body {
+  overflow: hidden;
+}

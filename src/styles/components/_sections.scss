@@ -1,0 +1,48 @@
+@use '../abstracts' as *;
+
+.sections {
+  position: fixed;
+  z-index: z('sections');
+  top: 50%;
+  right: 22px;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-50%);
+
+  html.is-section-nav & {
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  @include respond-to('md') {
+    right: 32px;
+  }
+}
+
+.sections__list {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.sections__diamond {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid color('white');
+  background: transparent;
+  transform: rotate(45deg);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -9px;
+  }
+
+  &.is-active {
+    border-color: color('diamond');
+    background: color('diamond');
+  }
+}
