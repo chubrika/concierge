@@ -83,7 +83,6 @@
 
 .services__title .services__line,
 .services__headline .services__line {
-  padding-bottom: 0.2em;
   margin-bottom: -0.2em;
 }
 
@@ -91,6 +90,11 @@
   display: block;
   transform: translateY(110%);
   white-space: nowrap;
+}
+
+.services__title .services__line-text,
+.services__headline .services__line-text {
+  padding-bottom: 0.2em;
 }
 
 .services__row {
@@ -183,11 +187,14 @@
 }
 
 .services__more {
+  position: relative;
+  z-index: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   margin-top: 60px;
   padding: 12px 22px;
+  overflow: hidden;
   border: 1px solid color('diamond');
   border-radius: $radius-pill;
   color: color('white');
@@ -197,15 +204,28 @@
   line-height: normal;
   text-decoration: none;
   text-transform: uppercase;
-  transition:
-    color $transition-fast,
-    border-color $transition-fast;
+  isolation: isolate;
+  transition: color 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: color('diamond');
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
 
   &:hover,
   &:focus-visible {
-    border-color: color('diamond');
-    color: color('diamond');
+    color: #202020;
     outline-color: color('diamond');
+
+    &::before {
+      transform: scaleX(1);
+    }
   }
 }
 
@@ -267,5 +287,10 @@
   .services__line-text {
     transform: none;
     white-space: normal;
+  }
+
+  .services__more,
+  .services__more::before {
+    transition: none;
   }
 }

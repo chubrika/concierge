@@ -76,6 +76,7 @@
 
 .footer__value,
 .footer__social a {
+  display: inline-block;
   color: color('white');
   font-size: 14px;
   letter-spacing: 0.8px;
@@ -91,20 +92,67 @@
 }
 
 .footer__top {
+  position: relative;
+  z-index: 0;
   display: grid;
   place-items: center;
   width: 36px;
   height: 36px;
   padding: 0;
+  overflow: hidden;
   border: 1px solid color('white');
   background: transparent;
   color: color('white');
   transform: rotate(45deg);
+  isolation: isolate;
+  transition: color 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: 50%;
+    left: 50%;
+    width: 72px;
+    height: 72px;
+    margin: -36px 0 0 -36px;
+    background: color('white');
+    transform: translate(-48px, 48px) rotate(-45deg);
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
 
   svg {
     width: 12px;
     height: 12px;
-    transform: rotate(-45deg);
+    animation: footer-arrow-bounce 1.15s ease-in-out infinite;
+  }
+
+  &:hover,
+  &:focus-visible {
+    color: #202020;
+
+    &::before {
+      transform: translate(0, 0) rotate(-45deg);
+    }
+  }
+}
+
+@keyframes footer-arrow-bounce {
+  0%,
+  100% {
+    transform: translate(4px, 4px) rotate(-45deg);
+  }
+
+  42% {
+    transform: translate(-5px, -5px) rotate(-45deg);
+  }
+
+  62% {
+    transform: translate(0, 0) rotate(-45deg);
+  }
+
+  78% {
+    transform: translate(-3px, -3px) rotate(-45deg);
   }
 }
 
@@ -112,12 +160,24 @@
   position: absolute;
   right: clamp(28px, 6vw, 88px);
   bottom: 100px;
+  width: max-content;
+  max-width: calc(100% - clamp(28px, 6vw, 88px));
   margin: 0;
   color: #fff;
   font-family: var(--font-body-regular);
   font-size: 14px;
   letter-spacing: 0.8px;
   line-height: 1.5;
+}
+
+.footer__line {
+  display: block;
+  overflow: hidden;
+}
+
+.footer__line-text {
+  display: block;
+  transform: translateY(110%);
 }
 
 @include respond-to('md') {
@@ -142,5 +202,21 @@
     grid-column: 2;
     grid-row: 1;
     align-self: center;
+  }
+}
+
+@include reduced-motion {
+  .footer__line-text {
+    transform: none;
+  }
+
+  .footer__top,
+  .footer__top::before {
+    transition: none;
+  }
+
+  .footer__top svg {
+    animation: none;
+    transform: rotate(-45deg);
   }
 }

@@ -1,6 +1,6 @@
 const FRAME_COUNT = 432;
 const FRAME_START = 92087;
-const READY_COUNT = 200;
+const READY_COUNT = 100;
 const MAX_DPR = 2;
 const AHEAD = 40;
 const BEHIND = 40;
