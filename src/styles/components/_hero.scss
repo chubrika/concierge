@@ -156,6 +156,18 @@ canvas.hero__media {
   width: 1px;
   height: 72px;
   background: currentColor;
+  animation: hero-scroll-bounce 1.6s ease-in-out infinite;
+}
+
+@keyframes hero-scroll-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-16px);
+  }
 }
 
 .hero-runway {
@@ -225,5 +237,9 @@ html.is-hero-intro body {
 
   .hero-stage [data-hero-copy] ~ [data-hero-copy] .hero__line-text {
     transform: none;
+  }
+
+  .hero__scroll-line {
+    animation: none;
   }
 }

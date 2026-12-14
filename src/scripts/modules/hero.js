@@ -163,7 +163,8 @@ export function initHeroHandoff() {
     const viewport = window.innerHeight;
 
     return [
-      ['coverHold', 28],
+      ['rewind', viewport * 0.95],
+      ['coverHold', viewport * 0.55],
       ['scrubStory', viewport * 1.7],
       ['storyHold', viewport * 0.55],
       ['scrubClose', viewport * 1.85],
@@ -238,19 +239,6 @@ export function initHeroHandoff() {
 
   let copyMode = null;
 
-  const setScrollCue = (visible) => {
-    if (!scrolls.length) {
-      return;
-    }
-
-    gsap.to(scrolls, {
-      autoAlpha: visible ? 1 : 0,
-      duration: visible ? 0.45 : 0.3,
-      ease: 'power2.out',
-      overwrite: true,
-    });
-  };
-
   const setCopy = (mode) => {
     if (mode === copyMode) {
       return;
@@ -264,7 +252,6 @@ export function initHeroHandoff() {
       const panel = previous === 'story' ? panels[PANEL.story] : panels[PANEL.cover];
 
       syncTitles(PANEL.cover, true);
-      setScrollCue(false);
 
       if (previous) {
         animateOverlay(panel, false, false);
@@ -278,14 +265,13 @@ export function initHeroHandoff() {
 
     gsap.set(linesIn(panels[other]), { y: '110%' });
     syncTitles(active, false);
-    setScrollCue(mode === 'cover');
     animateOverlay(panels[active], true, true);
   };
 
   const renderScroll = (progress) => {
     const amount = clamp01(progress);
     const { ranges } = scrollMap();
-    let frame = rest;
+    let frame = mix(0, rest, unit(amount, ranges.rewind));
 
     if (amount >= ranges.handoff[0]) {
       frame = mix(handoffFrame, 1, unit(amount, ranges.handoff));
@@ -293,12 +279,14 @@ export function initHeroHandoff() {
       frame = mix(storyFrame, handoffFrame, unit(amount, ranges.scrubClose));
     } else if (amount >= ranges.scrubStory[0]) {
       frame = amount < ranges.storyHold[0] ? mix(rest, storyFrame, unit(amount, ranges.scrubStory)) : storyFrame;
+    } else if (amount >= ranges.coverHold[0]) {
+      frame = rest;
     }
 
     glideFrame(frame);
 
     const storyOn = amount >= ranges.storyHold[0] && amount < ranges.storyHold[1];
-    const coverOn = amount <= ranges.coverHold[1];
+    const coverOn = amount >= ranges.coverHold[0] && amount < ranges.coverHold[1];
     let mode = 'none';
 
     if (storyOn) {
@@ -330,7 +318,20 @@ export function initHeroHandoff() {
     introDone = true;
     root.classList.remove('is-hero-intro');
     ScrollTrigger.refresh();
-    renderScroll(ScrollTrigger.getById('hero-handoff')?.progress ?? 0);
+
+    const trigger = ScrollTrigger.getById('hero-handoff');
+    const { ranges } = scrollMap();
+    const anchor = (ranges.coverHold[0] + ranges.coverHold[1]) / 2;
+    let progress = trigger?.progress ?? anchor;
+
+    if (trigger && window.scrollY <= 1) {
+      const y = trigger.start + (trigger.end - trigger.start) * anchor;
+
+      window.scrollTo(0, y);
+      progress = anchor;
+    }
+
+    renderScroll(progress);
   };
 
   const showIntro = () => {
@@ -449,7 +450,9 @@ export function initHeroHandoff() {
         holdFrame(rest);
         finishIntro();
       }
-      scrollPage(0);
+      const { ranges } = scrollMap();
+
+      scrollPage((ranges.coverHold[0] + ranges.coverHold[1]) / 2);
     });
   }
 
@@ -464,7 +467,7 @@ export function initHeroHandoff() {
     const { ranges } = scrollMap();
 
     if (index <= PANEL.cover) {
-      scrollPage(0);
+      scrollPage((ranges.coverHold[0] + ranges.coverHold[1]) / 2);
       return;
     }
 
