@@ -14,6 +14,7 @@ html {
   -webkit-text-size-adjust: 100%;
   hanging-punctuation: first last;
   interpolate-size: allow-keywords;
+  overflow-y: scroll;
 }
 
 html:focus-within {
@@ -24,7 +25,7 @@ body {
   min-height: 100vh;
   line-height: $leading-body;
   text-rendering: optimizeLegibility;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 img,

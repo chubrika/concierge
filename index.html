@@ -97,13 +97,25 @@
     <div class="hero-stage" data-hero-stage>
       <canvas class="hero__media" data-hero-sequence aria-hidden="true"></canvas>
       <div class="hero__vignette" data-hero-vignette aria-hidden="true"></div>
+      <div class="hero__fade" data-hero-fade aria-hidden="true"></div>
       <section class="hero" data-section data-hero-copy>
         <div class="hero__shade" aria-hidden="true"></div>
-        <h1 class="hero__title">
-          <span class="hero__line"><span class="hero__line-text">Georgia’s #1</span></span>
-          <span class="hero__line"><span class="hero__line-text">Travel &amp; Event</span></span>
-          <span class="hero__line"><span class="hero__line-text">Concierge</span></span>
-        </h1>
+        <div class="hero__copy">
+          <p class="hero__title" aria-hidden="true">
+            <span class="hero__line"><span class="hero__line-text">Georgia’s #1</span></span>
+            <span class="hero__line"><span class="hero__line-text">Travel &amp; Event</span></span>
+            <span class="hero__line"><span class="hero__line-text">Concierge</span></span>
+          </p>
+          <p class="hero__description">
+            <span class="hero__line"><span class="hero__line-text">Beyond Travel. Beyond Events. Beyond
+                Expectations.</span></span>
+            <span class="hero__line"><span class="hero__line-text">Discover Georgia through experiences few others
+                can</span></span>
+            <span class="hero__line"><span class="hero__line-text">access—and celebrate life’s defining moments
+                through</span></span>
+            <span class="hero__line"><span class="hero__line-text">events created exclusively for you.</span></span>
+          </p>
+        </div>
         <p class="hero__scroll">
           <span>Scroll down</span>
           <span class="hero__scroll-line" aria-hidden="true"></span>
@@ -132,13 +144,7 @@
           <span class="hero__scroll-line" aria-hidden="true"></span>
         </p>
       </section>
-      <section class="hero" data-section>
-        <p class="hero__scroll">
-          <span>Scroll down</span>
-          <span class="hero__scroll-line" aria-hidden="true"></span>
-        </p>
-      </section>
-      <section class="hero" data-section data-hero-copy>
+      <section class="hero" data-section data-hero-copy hidden>
         <div class="hero__copy">
         <div class="hero__shade" aria-hidden="true"></div>
         <p class="hero__title" aria-hidden="true">
@@ -305,9 +311,6 @@
       </li>
       <li>
         <button class="sections__diamond" type="button" data-section-link aria-label="Section 3"></button>
-      </li>
-      <li>
-        <button class="sections__diamond" type="button" data-section-link aria-label="Section 4"></button>
       </li>
     </ol>
   </nav>

@@ -102,6 +102,22 @@ canvas.hero__media {
   z-index: 1;
 }
 
+.hero__fade {
+  position: absolute;
+  z-index: 4;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 58vh;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgb(32 32 32 / 0%) 0%,
+    rgb(32 32 32 / 55%) 42%,
+    #202020 100%
+  );
+}
+
 .hero__shade {
   @include hero-shade;
 
@@ -136,12 +152,22 @@ canvas.hero__media {
   background: currentColor;
 }
 
+.hero-runway {
+  position: relative;
+}
+
 .hero-stage {
   position: relative;
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
   background-color: color('loader');
+}
+
+.hero-runway .hero-stage {
+  position: sticky;
+  top: 0;
+  z-index: 1;
 }
 
 .hero-stage > .hero__media {
@@ -156,13 +182,9 @@ canvas.hero__media {
   background: transparent;
 }
 
-html.is-hero-step,
-html.is-hero-step body {
+html.is-hero-intro,
+html.is-hero-intro body {
   overflow: hidden;
-}
-
-html.is-hero-step .hero-stage {
-  touch-action: none;
 }
 
 .hero-stage [data-hero-copy] ~ [data-hero-copy] .hero__line-text {
@@ -179,7 +201,8 @@ html.is-hero-step .hero-stage {
     position: fixed;
   }
 
-  .hero-stage > .hero__vignette {
+  .hero-stage > .hero__vignette,
+  .hero__fade {
     display: none;
   }
 

@@ -4,6 +4,12 @@ import { gsap } from './gsap.js';
 const MIN_VISIBLE_MS = 500;
 const FADE_SECONDS = 0.8;
 
+let markLoaderHidden = () => {};
+
+export const loaderHidden = new Promise((resolve) => {
+  markLoaderHidden = resolve;
+});
+
 export function initLoader(ready) {
   const loader = $('[data-loader]');
   const root = document.documentElement;
@@ -11,6 +17,7 @@ export function initLoader(ready) {
 
   if (!loader) {
     root.classList.remove('is-loading');
+    markLoaderHidden();
     return;
   }
 
@@ -24,6 +31,7 @@ export function initLoader(ready) {
     loader.hidden = true;
     root.classList.remove('is-loading');
     main?.removeAttribute('aria-hidden');
+    markLoaderHidden();
   };
 
   const hide = () => {

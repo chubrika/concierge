@@ -1,5 +1,10 @@
 const FRAME_COUNT = 432;
 const FRAME_START = 92087;
+const INTRO_FRAME = 92154;
+const STORY_FRAME = 92285;
+const HANDOFF_FRAME = 92490;
+
+const frameIndex = (frame) => Math.min(FRAME_COUNT - 1, Math.max(0, frame - FRAME_START));
 const READY_COUNT = 100;
 const MAX_DPR = 2;
 const AHEAD = 40;
@@ -387,6 +392,14 @@ const fetchRest = (index) => {
   });
 };
 
+export const heroIntroFrames = frameIndex(INTRO_FRAME);
+
+export const heroIntroProgress = heroIntroFrames / (FRAME_COUNT - 1);
+
+export const heroStoryProgress = frameIndex(STORY_FRAME) / (FRAME_COUNT - 1);
+
+export const heroHandoffProgress = frameIndex(HANDOFF_FRAME) / (FRAME_COUNT - 1);
+
 export function heroFramesReady() {
   if (started) {
     return ready;
@@ -410,7 +423,7 @@ export function heroFramesReady() {
       const readyCount = frames.slice(0, READY_COUNT).filter(Boolean).length;
 
       console.log(`[hero] first ${readyCount}/${READY_COUNT} frames ready in ${elapsed()}ms`);
-      paintNearest(0);
+      paintNearest(playhead);
       fetchRest(READY_COUNT);
       window.clearTimeout(timeout);
       finishReady();

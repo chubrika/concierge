@@ -41,10 +41,31 @@
   text-decoration: none;
   transition: color $transition-fast;
 
+  .footer__line-text {
+    position: relative;
+  }
+
+  .footer__line-text::after {
+    content: '';
+    position: absolute;
+    top: calc(50% - 0.5px);
+    left: -0.12em;
+    width: calc(100% - 0.12em);
+    height: 1px;
+    background: color('diamond');
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
   &:hover,
   &:focus-visible,
   &[aria-current='page'] {
     color: color('diamond');
+
+    .footer__line-text::after {
+      transform: scaleX(1);
+    }
   }
 }
 
@@ -208,6 +229,10 @@
 @include reduced-motion {
   .footer__line-text {
     transform: none;
+  }
+
+  .footer__link .footer__line-text::after {
+    transition: none;
   }
 
   .footer__top,

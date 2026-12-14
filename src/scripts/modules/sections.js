@@ -111,7 +111,11 @@ export function initSections() {
           return;
         }
 
-        const index = sections.indexOf(visible.target);
+        let index = sections.indexOf(visible.target);
+
+        if (visible.target.hasAttribute('data-services')) {
+          index = links.length - 1;
+        }
 
         if (index !== -1) {
           setActive(index);
