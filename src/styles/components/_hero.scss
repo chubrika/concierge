@@ -102,11 +102,17 @@ canvas.hero__media {
   z-index: 1;
 }
 
-.hero__fade {
+.services-shell {
+  position: relative;
+  z-index: 2;
+}
+
+.services-shell .hero__fade {
   position: absolute;
-  z-index: 4;
-  top: 100%;
+  z-index: 1;
+  top: auto;
   right: 0;
+  bottom: calc(100% - 1px);
   left: 0;
   height: 58vh;
   pointer-events: none;

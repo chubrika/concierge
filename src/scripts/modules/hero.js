@@ -198,10 +198,22 @@ export function initHeroHandoff() {
   const mix = (from, to, amount) => from + (to - from) * amount;
 
   const runway = document.createElement('div');
+  const shell = document.createElement('div');
 
   runway.className = 'hero-runway';
   stage.before(runway);
   runway.appendChild(stage);
+
+  if (services instanceof HTMLElement) {
+    shell.className = 'services-shell';
+    services.before(shell);
+
+    if (fade instanceof HTMLElement) {
+      shell.appendChild(fade);
+    }
+
+    shell.appendChild(services);
+  }
 
   const layoutRunway = () => {
     const { total } = scrollMap();
@@ -209,7 +221,8 @@ export function initHeroHandoff() {
     runway.style.height = `${window.innerHeight + total}px`;
 
     if (services instanceof HTMLElement) {
-      services.style.marginTop = `${-window.innerHeight}px`;
+      services.style.marginTop = '';
+      shell.style.marginTop = `${-window.innerHeight}px`;
     }
   };
 
@@ -295,14 +308,6 @@ export function initHeroHandoff() {
     }
 
     setCopy(mode);
-
-    if (fade instanceof HTMLElement && services instanceof HTMLElement) {
-      const edge = services.getBoundingClientRect().top;
-      const band = window.innerHeight * 0.58;
-
-      fade.style.height = `${band}px`;
-      fade.style.top = `${edge - band}px`;
-    }
 
     if (amount >= ranges.handoff[0]) {
       setSectionFromScroll(2);
@@ -469,7 +474,7 @@ export function initHeroHandoff() {
     }
 
     if (services instanceof HTMLElement) {
-      scrollPage(null, services.offsetTop);
+      scrollPage(null, shell.getBoundingClientRect().top + window.scrollY);
       return;
     }
 
