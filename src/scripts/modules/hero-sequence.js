@@ -1,4 +1,4 @@
-const FRAME_COUNT = 408;
+const FRAME_COUNT = 432;
 const FRAME_START = 92087;
 const READY_COUNT = 200;
 const MAX_DPR = 2;
