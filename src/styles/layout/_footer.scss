@@ -18,7 +18,7 @@
 .footer__layout {
   display: grid;
   grid-template-columns: minmax(160px, 240px) minmax(280px, 1fr) auto;
-  align-items: center;
+  align-items: start;
   gap: 48px;
   width: 100%;
 }
@@ -208,6 +208,9 @@
 }
 
 @media (max-width: 560px) {
+  .footer {
+    padding: 100px 40px;
+  }
   .footer__layout {
     grid-template-columns: 1fr auto;
     align-items: center;
