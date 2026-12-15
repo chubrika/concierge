@@ -170,10 +170,18 @@
 
     <section class="services" id="services" data-section data-services>
       <svg class="services__lines" viewBox="0 0 1920 1400" preserveAspectRatio="none" fill="none" aria-hidden="true">
-        <g stroke="#fff" stroke-opacity=".34" stroke-width="1">
+        <defs>
+          <linearGradient id="services-line-fade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="520">
+            <stop offset="0" stop-color="#fff" stop-opacity="0.03" />
+            <stop offset="1" stop-color="#fff" stop-opacity="0.7" />
+          </linearGradient>
+        </defs>
+        <g stroke="url(#services-line-fade)" stroke-width="1">
           <path vector-effect="non-scaling-stroke" pathLength="1"
             d="M427.1,-1.9 L1746.5,165.1 L1731.5,276.1 L1287.3,432.1 L843.5,588.6" />
           <path vector-effect="non-scaling-stroke" pathLength="1" d="M300.2,378.2 L754.2,1299.3 L855.0,1251.6" />
+          <path vector-effect="non-scaling-stroke" pathLength="1" d="M1620,900 L1220,1680 L1114,1600" />
+          <path vector-effect="non-scaling-stroke" pathLength="1" d="M300,1750 L700,2500 L806,2420" />
         </g>
       </svg>
       <div class="services__layout">
@@ -196,7 +204,7 @@
           <p class="services__index" aria-hidden="true">01</p>
           <figure class="services__media" data-service-media>
             <img src="src/assets/images/wine.png" alt="Oak wine barrels stacked in a cellar" width="960" height="600" />
-            <video class="services__video" src="src/assets/videos/travel.mp4" muted loop playsinline preload="auto"
+            <video class="services__video" src="src/assets/videos/1.webm" muted loop playsinline preload="auto"
               aria-hidden="true"></video>
           </figure>
           <div class="services__copy">
@@ -229,7 +237,7 @@
           <figure class="services__media" data-service-media>
             <img src="src/assets/images/violin.png" alt="A violin bow drawn across the strings" width="960"
               height="600" />
-            <video class="services__video" src="src/assets/videos/events.mp4" muted loop playsinline preload="auto"
+            <video class="services__video" src="src/assets/videos/2.webm" muted loop playsinline preload="auto"
               aria-hidden="true"></video>
           </figure>
           <div class="services__copy">
@@ -253,6 +261,85 @@
             <p class="services__text services__text--note" data-lines>
               <span class="services__line"><span class="services__line-text">You imagine the moment. We bring it to
                   life.</span></span>
+            </p>
+            <a class="services__more" href="#contact" data-lines>
+              <span class="services__line"><span class="services__line-text">Explore more</span></span>
+            </a>
+          </div>
+        </article>
+
+        <article class="services__row">
+          <p class="services__index" aria-hidden="true">03</p>
+          <figure class="services__media" data-service-media>
+            <img src="src/assets/images/violin.png" alt="A private jet flying over a mountain lake" width="960"
+              height="600" />
+              <video class="services__video" src="src/assets/videos/3.webm" muted loop playsinline preload="auto"
+              aria-hidden="true"></video>
+          </figure>
+          <div class="services__copy">
+            <p class="services__kicker" data-lines>
+              <span class="services__line"><span class="services__line-text">03 Concierge Meetings</span></span>
+            </p>
+            <h3 class="services__headline">
+              <span class="services__headline-line" data-lines>
+                <span class="services__line"><span class="services__line-text">Meet in Georgia.</span></span>
+              </span>
+              <span class="services__headline-line" data-lines>
+                <span class="services__line"><span class="services__line-text">Move Seamlessly.</span></span>
+              </span>
+              <span class="services__headline-line" data-lines>
+                <span class="services__line"><span class="services__line-text">Efficiently.</span></span>
+              </span>
+            </h3>
+            <p class="services__text" data-lines>
+              <span class="services__line"><span class="services__line-text">Meetings, incentives, conferences and
+                  executive retreats delivered with local expertise and international
+                  standards.</span></span>
+            </p>
+            <p class="services__text services__text--note" data-lines>
+              <span class="services__line"><span class="services__line-text">From arrival to agenda, logistics to unique
+                  experiences - every element works as one.</span></span>
+            </p>
+            <a class="services__more" href="#contact" data-lines>
+              <span class="services__line"><span class="services__line-text">Explore more</span></span>
+            </a>
+          </div>
+        </article>
+
+        <article class="services__row services__row--flip">
+          <p class="services__index" aria-hidden="true">04</p>
+          <figure class="services__media" data-service-media>
+            <img src="src/assets/images/wine.png" alt="A mountain ridge above a sea of peaks" width="960" height="600" />
+            <video class="services__video" src="src/assets/videos/4.webm" muted loop playsinline preload="auto"
+              aria-hidden="true"></video>
+          </figure>
+          <div class="services__copy">
+            <p class="services__kicker" data-lines>
+              <span class="services__line"><span class="services__line-text">04 Concierge Real Estate</span></span>
+            </p>
+            <h3 class="services__headline">
+              <span class="services__headline-line" data-lines>
+                <span class="services__line"><span class="services__line-text">Find Your Place</span></span>
+              </span>
+              <span class="services__headline-line" data-lines>
+                <span class="services__line"><span class="services__line-text">in Georgia.</span></span>
+              </span>
+              <span class="services__headline-line" data-lines>
+                <span class="services__line"><span class="services__line-text">Invest with</span></span>
+              </span>
+              <span class="services__headline-line" data-lines>
+                <span class="services__line"><span class="services__line-text">Confidence.</span></span>
+              </span>
+            </h3>
+            <p class="services__text" data-lines>
+              <span class="services__line"><span class="services__line-text">From exclusive residences and investment
+                  opportunities to commercial properties and relocation support, we connect you
+                  with real estate that matches your ambitions.</span></span>
+            </p>
+            <p class="services__text services__text--note" data-lines>
+              <span class="services__line"><span class="services__line-text">Property search, private viewings,
+                  negotiations and trusted local expertise—every step is managed seamlessly
+                  through one dedicated point of contact.</span></span>
             </p>
             <a class="services__more" href="#contact" data-lines>
               <span class="services__line"><span class="services__line-text">Explore more</span></span>

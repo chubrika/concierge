@@ -290,7 +290,7 @@ const bindScrollLines = (section) => {
   const paths = [...(svg?.querySelectorAll('path') ?? [])];
   const medias = [...section.querySelectorAll('[data-service-media]')];
 
-  if (!(svg instanceof SVGSVGElement) || paths.length < 2 || medias.length < 2) {
+  if (!(svg instanceof SVGSVGElement) || !svg.querySelector('g') || medias.length < 2) {
     return;
   }
 
@@ -320,15 +320,12 @@ const bindScrollLines = (section) => {
       };
     };
 
-    const first = boxOf(medias[0]);
-    const second = boxOf(medias[1]);
+    const boxes = medias.map(boxOf);
+    const first = boxes[0];
     const headY = first.t * 0.4558;
     const rightX = width * 0.9099;
-
-    svg.setAttribute('viewBox', `0 0 ${width.toFixed(1)} ${height.toFixed(1)}`);
-    paths[0].setAttribute(
-      'd',
-      line([
+    const segments = [
+      [
         { x: width * 0.2224, y: -2 },
         { x: rightX, y: headY },
         { x: rightX - width * 0.0078, y: headY + first.t * 0.3066 },
@@ -337,16 +334,81 @@ const bindScrollLines = (section) => {
           y: first.t + first.h * 0.1034,
         },
         { x: first.l + first.w * 0.7793, y: first.t + first.h * 0.3353 },
-      ]),
-    );
-    paths[1].setAttribute(
-      'd',
-      line([
-        { x: width * 0.15625, y: first.t + first.h * 0.0236 },
-        { x: second.l - second.w * 0.0766, y: second.t + second.h * 0.1965 },
-        { x: second.l + second.w * 0.0166, y: second.t + second.h * 0.127 },
-      ]),
-    );
+      ],
+    ];
+
+    boxes.slice(1).forEach((to, index) => {
+      const from = boxes[index];
+      const towardLeft = to.l < from.l;
+
+      if (index === 0) {
+        segments.push([
+          { x: from.l + from.w * 0.265, y: from.t + from.h * 0.0236 },
+          {
+            x: Math.max(to.l - to.w * 0.0766, 12),
+            y: to.t + to.h * 0.1965,
+          },
+          { x: to.l + to.w * 0.0166, y: to.t + to.h * 0.127 },
+        ]);
+        return;
+      }
+
+      if (index === 2) {
+        segments.push([
+          { x: from.r - from.w * 0.18, y: from.t + from.h },
+          { x: to.l + to.w * 0.1, y: to.t + to.h * 0.08 },
+        ]);
+        return;
+      }
+
+      const gap = Math.max(to.t - (from.t + from.h), 48);
+      const intoThird = index === 1;
+      const drop = gap * (intoThird ? 1.02 : 0.78);
+      const exitX = towardLeft ? from.l + from.w * 0.42 : from.r - from.w * 0.42;
+      const exitY = from.t + from.h;
+      const joinX = towardLeft ? to.r - to.w * 0.08 : to.l + to.w * 0.08;
+      const joinY = intoThird ? to.t + to.h * 0.16 : exitY + drop + gap * 0.28;
+
+      segments.push([
+        { x: exitX, y: exitY },
+        { x: exitX, y: exitY + drop },
+        { x: joinX, y: joinY },
+      ]);
+    });
+
+    const group = svg.querySelector('g');
+
+    if (!group) {
+      return false;
+    }
+
+    while (paths.length < segments.length) {
+      const path = document.createElementNS(svg.namespaceURI, 'path');
+
+      path.setAttribute('vector-effect', 'non-scaling-stroke');
+      path.setAttribute('pathLength', '1');
+      group.append(path);
+      paths.push(path);
+    }
+
+    segments.forEach((points, index) => {
+      paths[index].setAttribute('d', line(points));
+    });
+
+    const fade = svg.querySelector('#services-line-fade');
+
+    if (fade) {
+      const from = segments[0][0];
+      const along = segments[0][1];
+      const lengthen = 1.75;
+
+      fade.setAttribute('x1', from.x.toFixed(1));
+      fade.setAttribute('y1', from.y.toFixed(1));
+      fade.setAttribute('x2', (from.x + (along.x - from.x) * lengthen).toFixed(1));
+      fade.setAttribute('y2', (from.y + (along.y - from.y) * lengthen).toFixed(1));
+    }
+
+    svg.setAttribute('viewBox', `0 0 ${width.toFixed(1)} ${height.toFixed(1)}`);
 
     return true;
   };
@@ -365,21 +427,38 @@ const bindScrollLines = (section) => {
     return;
   }
 
-  const state = { progress: 0 };
   const playing = new Set();
   let contacts = [];
 
-  const applyDraw = (progress) => {
-    const lengths = paths.map((path) => path.getTotalLength() || 1);
-    const total = lengths.reduce((sum, length) => sum + length, 0);
-    let consumed = 0;
+  const centerY = (media) => {
+    const rect = media.getBoundingClientRect();
+
+    return rect.top + rect.height / 2;
+  };
+
+  const applyDraw = () => {
+    const vh = window.innerHeight;
+    const joinAt = vh * 0.62;
+    const emergeAt = vh * 0.78;
+    const centers = medias.map(centerY);
+    const originY = section.getBoundingClientRect().top;
 
     paths.forEach((path, index) => {
-      const local =
-        Math.min(Math.max(progress * total - consumed, 0), lengths[index]) / lengths[index];
+      const end = centers[index] ?? joinAt;
+      let local;
 
-      path.style.strokeDashoffset = `${1 - local}`;
-      consumed += lengths[index];
+      if (index === 0) {
+        const span = emergeAt - joinAt + (end - originY);
+
+        local = span ? (emergeAt - originY) / span : 1;
+      } else {
+        const start = centers[index - 1];
+        const span = start - end || 1;
+
+        local = (start - joinAt) / span;
+      }
+
+      path.style.strokeDashoffset = `${1 - Math.min(Math.max(local, 0), 1)}`;
     });
   };
 
@@ -389,36 +468,22 @@ const bindScrollLines = (section) => {
       return;
     }
 
-    const lengths = paths.map((path) => path.getTotalLength() || 1);
-    const total = lengths.reduce((sum, length) => sum + length, 0);
+    contacts = medias.map((media, index) => {
+      const path = paths[index];
+      const length = path?.getTotalLength() || 1;
+      const hit = path ? firstContact(svg, path, media) : null;
 
-    contacts = medias.map((media) => {
-      let earliest = null;
-
-      paths.forEach((path, index) => {
-        const hit = firstContact(svg, path, media);
-
-        if (hit == null) {
-          return;
-        }
-
-        const before = lengths.slice(0, index).reduce((sum, length) => sum + length, 0);
-        const at = (before + hit) / total;
-
-        if (earliest == null || at < earliest) {
-          earliest = at;
-        }
-      });
-
-      return { media, at: earliest };
+      return { media, at: hit == null ? 0.92 : hit / length };
     });
   };
 
   const render = () => {
-    applyDraw(state.progress);
+    applyDraw();
 
-    contacts.forEach(({ media, at }) => {
-      const on = at != null && state.progress >= at;
+    contacts.forEach(({ media, at }, index) => {
+      const path = paths[index];
+      const local = path ? 1 - parseFloat(path.style.strokeDashoffset || '1') : 0;
+      const on = local >= at;
 
       if (on === playing.has(media)) {
         return;
@@ -437,22 +502,18 @@ const bindScrollLines = (section) => {
 
   measure();
 
-  gsap.to(state, {
-    progress: 1,
-    ease: 'none',
-    scrollTrigger: {
-      trigger: section,
-      start: 'top 92%',
-      end: 'center 28%',
-      scrub: 0.45,
-      invalidateOnRefresh: true,
-      onRefresh: () => {
-        measure();
-        render();
-      },
-    },
+  ScrollTrigger.create({
+    trigger: section,
+    start: 'top bottom',
+    end: 'bottom top',
+    invalidateOnRefresh: true,
     onUpdate: render,
+    onRefresh: () => {
+      measure();
+      render();
+    },
   });
+  render();
 
   if (typeof ResizeObserver !== 'undefined') {
     const observer = new ResizeObserver(() => {
