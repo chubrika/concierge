@@ -5,35 +5,38 @@ const STORY_FRAME = 92285;
 const HANDOFF_FRAME = 92490;
 
 const frameIndex = (frame) => Math.min(FRAME_COUNT - 1, Math.max(0, frame - FRAME_START));
-const READY_COUNT = 100;
-const MAX_DPR = 2;
-const AHEAD = 40;
-const BEHIND = 40;
-const IDLE_MS = 180;
+const MAX_DPR = 1.25;
+const DECODE_AHEAD = 12;
+const DECODE_BEHIND = 4;
+const FETCH_AHEAD = 120;
+const FETCH_BEHIND = 60;
+const DECODE_LIMIT = 3;
+const FETCH_LIMIT = 6;
 
 const blobs = new Array(FRAME_COUNT);
 const frames = new Array(FRAME_COUNT);
+const failed = new Set();
+const retries = [];
 const queue = [];
 const queued = new Set();
 const inflight = new Set();
+const blobInflight = new Set();
 
 let base = '';
 let canvas = null;
 let context = null;
 let cover = null;
 let playhead = 0;
+let focus = 0;
 let painted = -1;
 let direction = 1;
 let decoding = 0;
-let scrubbing = false;
+let pendingSeek = -1;
+let gate = -1;
 let started = false;
 let bound = false;
-let idleTimer = 0;
-let loadStartedAt = 0;
 
 let finishReady = () => {};
-
-const elapsed = () => Math.round(performance.now() - loadStartedAt);
 
 const ready = new Promise((resolve) => {
   finishReady = () => {
@@ -58,41 +61,17 @@ const framesBase = () => {
 
 const frameUrl = (index) => `${base}toba_webp${String(FRAME_START + index).padStart(8, '0')}.webp`;
 
-const windowFor = (index) => ({
-  start: Math.max(0, index - BEHIND),
-  end: Math.min(FRAME_COUNT - 1, index + AHEAD),
+const span = (center, behind, ahead) => ({
+  start: Math.max(0, center - behind),
+  end: Math.min(FRAME_COUNT - 1, center + ahead),
 });
 
-const inWindow = (index) => {
-  const range = windowFor(playhead);
-
-  return index >= range.start && index <= range.end;
-};
+const inside = (index, range) => index >= range.start && index <= range.end;
 
 const release = (source) => {
   if (source && typeof source.close === 'function') {
     source.close();
   }
-};
-
-const pool = (count, limit, task) => {
-  let next = 0;
-
-  const run = () => {
-    if (next >= count) {
-      return Promise.resolve();
-    }
-
-    const index = next;
-
-    next += 1;
-
-    return Promise.resolve()
-      .then(() => task(index))
-      .then(run);
-  };
-
-  return Promise.all(Array.from({ length: Math.min(limit, count) }, () => run()));
 };
 
 const layout = (source) => {
@@ -131,55 +110,14 @@ const paint = (index) => {
 
   context.drawImage(source, cover.x, cover.y, cover.width, cover.height);
   painted = index;
+  playhead = index;
 };
 
-const paintNearest = (index) => {
-  if (frames[index]) {
-    paint(index);
-    return;
-  }
+const decodeWidth = () => {
+  const cssWidth = Math.max(canvas?.clientWidth || 0, 960);
+  const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
 
-  const span = Math.max(AHEAD, BEHIND);
-
-  for (let step = 1; step <= span; step += 1) {
-    const before = index - step;
-    const after = index + step;
-    const behindReady = before >= 0 && frames[before];
-    const aheadReady = after < FRAME_COUNT && frames[after];
-
-    if (direction < 0 && aheadReady) {
-      paint(after);
-      return;
-    }
-
-    if (direction > 0 && behindReady) {
-      paint(before);
-      return;
-    }
-
-    if (behindReady) {
-      paint(before);
-      return;
-    }
-
-    if (aheadReady) {
-      paint(after);
-      return;
-    }
-  }
-};
-
-const evict = () => {
-  const range = windowFor(playhead);
-
-  for (let index = 0; index < FRAME_COUNT; index += 1) {
-    const source = frames[index];
-
-    if (source && index !== painted && (index < range.start || index > range.end)) {
-      release(source);
-      frames[index] = null;
-    }
-  }
+  return Math.max(1, Math.round(cssWidth * dpr));
 };
 
 const fetchBlob = (index) => {
@@ -188,22 +126,14 @@ const fetchBlob = (index) => {
   }
 
   return fetch(frameUrl(index), {
-    priority: index < READY_COUNT ? 'high' : 'low',
-  })
-    .then((response) => {
-      if (!response.ok) {
-        throw new Error(`Frame ${index + 1} failed`);
-      }
+    priority: Math.abs(index - focus) < 3 ? 'high' : 'low',
+  }).then((response) => {
+    if (!response.ok) {
+      throw new Error(`Frame ${index + 1} failed`);
+    }
 
-      return response.blob();
-    })
-    .then((blob) => {
-      blobs[index] = blob;
-
-      if (index >= READY_COUNT) {
-        console.log(`[hero] frame ${index + 1}/${FRAME_COUNT} loaded +${elapsed()}ms`);
-      }
-    });
+    return response.blob();
+  });
 };
 
 const decodeWithImage = (blob) =>
@@ -224,10 +154,21 @@ const decodeWithImage = (blob) =>
     image.src = url;
   });
 
+const decodeBlob = (blob) => {
+  if (typeof createImageBitmap !== 'function') {
+    return decodeWithImage(blob);
+  }
+
+  return createImageBitmap(blob, {
+    resizeWidth: decodeWidth(),
+    resizeQuality: 'medium',
+  }).catch(() => createImageBitmap(blob).catch(() => decodeWithImage(blob)));
+};
+
 const takeNext = () => {
   let index = queue.shift();
 
-  while (index !== undefined && (frames[index] || !blobs[index] || !inWindow(index))) {
+  while (index !== undefined && (frames[index] || !blobs[index] || failed.has(index))) {
     queued.delete(index);
     index = queue.shift();
   }
@@ -240,37 +181,49 @@ const takeNext = () => {
   return index;
 };
 
-const decodeBlob = (blob) =>
-  typeof createImageBitmap === 'function'
-    ? createImageBitmap(blob).catch(() => decodeWithImage(blob))
-    : decodeWithImage(blob);
-
 let pump = () => {};
+let enqueueWindow = () => {};
+
+const openGate = (index) => {
+  if (index !== gate) {
+    return;
+  }
+
+  gate = -1;
+  finishReady();
+};
 
 const finishDecode = (index, source) => {
   inflight.delete(index);
   decoding -= 1;
 
   if (!source) {
+    failed.add(index);
+    openGate(index);
     pump();
     return;
   }
 
-  if (!inWindow(index)) {
+  const visible = span(focus, DECODE_BEHIND, DECODE_AHEAD);
+
+  if (!inside(index, visible) && index !== pendingSeek && index !== gate) {
     release(source);
   } else {
-        frames[index] = source;
-        paintNearest(playhead);
+    frames[index] = source;
+
+    if (index === pendingSeek || index === gate) {
+      pendingSeek = index === pendingSeek ? -1 : pendingSeek;
+      paint(index);
+      openGate(index);
+    }
   }
 
   pump();
 };
 
 pump = () => {
-  const limit = scrubbing ? 1 : 2;
-
   const startOne = () => {
-    if (decoding >= limit) {
+    if (decoding >= DECODE_LIMIT) {
       return;
     }
 
@@ -297,7 +250,15 @@ pump = () => {
 };
 
 const enqueueIndex = (index) => {
-  if (frames[index] || !blobs[index] || queued.has(index) || inflight.has(index)) {
+  if (
+    index < 0 ||
+    index >= FRAME_COUNT ||
+    frames[index] ||
+    !blobs[index] ||
+    failed.has(index) ||
+    queued.has(index) ||
+    inflight.has(index)
+  ) {
     return;
   }
 
@@ -305,44 +266,87 @@ const enqueueIndex = (index) => {
   queued.add(index);
 };
 
-const enqueueWindow = () => {
-  const range = windowFor(playhead);
+const ensureBlob = (index) => {
+  if (
+    index < 0 ||
+    index >= FRAME_COUNT ||
+    blobs[index] ||
+    failed.has(index) ||
+    blobInflight.has(index) ||
+    blobInflight.size >= FETCH_LIMIT
+  ) {
+    return;
+  }
 
+  blobInflight.add(index);
+
+  fetchBlob(index)
+    .then((blob) => {
+      blobs[index] = blob;
+    })
+    .catch(() => {
+      retries[index] = (retries[index] || 0) + 1;
+
+      if (retries[index] >= 3) {
+        failed.add(index);
+        openGate(index);
+      }
+    })
+    .finally(() => {
+      blobInflight.delete(index);
+      enqueueWindow();
+    });
+};
+
+const evict = () => {
+  const decoded = span(focus, DECODE_BEHIND, DECODE_AHEAD);
+
+  for (let index = 0; index < FRAME_COUNT; index += 1) {
+    const source = frames[index];
+
+    if (source && index !== painted && !inside(index, decoded)) {
+      release(source);
+      frames[index] = null;
+    }
+  }
+};
+
+enqueueWindow = () => {
+  const center = focus;
+  const decoded = span(center, DECODE_BEHIND, DECODE_AHEAD);
+  const fetched = span(center, FETCH_BEHIND, FETCH_AHEAD);
+
+  evict();
   queue.length = 0;
   queued.clear();
-  enqueueIndex(playhead);
 
-  if (direction < 0) {
-    for (let index = playhead - 1; index >= range.start; index -= 1) {
-      enqueueIndex(index);
-    }
+  const order = [center];
 
-    for (let index = playhead + 1; index <= range.end; index += 1) {
-      enqueueIndex(index);
-    }
-  } else {
-    for (let index = playhead + 1; index <= range.end; index += 1) {
-      enqueueIndex(index);
-    }
+  for (let step = 1; step <= Math.max(DECODE_AHEAD, FETCH_AHEAD); step += 1) {
+    const forward = center + direction * step;
+    const back = center - direction * step;
 
-    for (let index = playhead - 1; index >= range.start; index -= 1) {
-      enqueueIndex(index);
+    if (forward !== back) {
+      order.push(forward, back);
     }
   }
 
+  order.forEach((index) => {
+    if (!inside(index, fetched)) {
+      return;
+    }
+
+    if (!blobs[index]) {
+      ensureBlob(index);
+      return;
+    }
+
+    if (inside(index, decoded)) {
+      enqueueIndex(index);
+    }
+  });
+
   pump();
-};
-
-const settle = () => {
-  scrubbing = false;
-  evict();
-  enqueueWindow();
-};
-
-const noteScrub = () => {
-  scrubbing = true;
-  window.clearTimeout(idleTimer);
-  idleTimer = window.setTimeout(settle, IDLE_MS);
 };
 
 const fitCanvas = () => {
@@ -354,15 +358,33 @@ const fitCanvas = () => {
   const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
   const width = Math.max(1, Math.round(rect.width * dpr));
   const height = Math.max(1, Math.round(rect.height * dpr));
+  const resized =
+  Math.abs(canvas.width - width) > canvas.width * 0.1 ||
+  Math.abs(canvas.height - height) > canvas.height * 0.1;
 
-  if (canvas.width !== width || canvas.height !== height) {
-    canvas.width = width;
-    canvas.height = height;
-    cover = null;
-    painted = -1;
+  if (!resized) {
+    return;
   }
 
-  paintNearest(playhead);
+  const keep = painted;
+
+  canvas.width = width;
+  canvas.height = height;
+  cover = null;
+
+  for (let index = 0; index < FRAME_COUNT; index += 1) {
+    release(frames[index]);
+    frames[index] = null;
+  }
+
+  painted = -1;
+
+  if (keep >= 0) {
+    pendingSeek = keep;
+    focus = keep;
+    playhead = keep;
+    enqueueWindow();
+  }
 };
 
 let resizeTimer = 0;
@@ -372,25 +394,7 @@ const scheduleResize = () => {
   resizeTimer = window.setTimeout(fitCanvas, 150);
 };
 
-const fetchRest = (index) => {
-  if (index >= FRAME_COUNT) {
-    const fetched = blobs.filter(Boolean).length;
-
-    console.log(`[hero] background fetch done ${fetched}/${FRAME_COUNT} in ${elapsed()}ms`);
-    return Promise.resolve();
-  }
-
-  const batch = [];
-
-  for (let offset = 0; offset < 3 && index + offset < FRAME_COUNT; offset += 1) {
-    batch.push(index + offset);
-  }
-
-  return Promise.all(batch.map((frame) => fetchBlob(frame).catch(() => undefined))).then(() => {
-    enqueueWindow();
-    return fetchRest(index + batch.length);
-  });
-};
+export const heroFrameCount = FRAME_COUNT;
 
 export const heroIntroFrames = frameIndex(INTRO_FRAME);
 
@@ -407,31 +411,7 @@ export function heroFramesReady() {
 
   started = true;
   base = framesBase();
-  loadStartedAt = performance.now();
-
-  const timeout = window.setTimeout(finishReady, 20000);
-
-  pool(READY_COUNT, 6, (index) =>
-    fetchBlob(index)
-      .then(() => decodeBlob(blobs[index]))
-      .then((source) => {
-        frames[index] = source;
-      })
-      .catch(() => undefined),
-  )
-    .then(() => {
-      const readyCount = frames.slice(0, READY_COUNT).filter(Boolean).length;
-
-      console.log(`[hero] first ${readyCount}/${READY_COUNT} frames ready in ${elapsed()}ms`);
-      paintNearest(playhead);
-      fetchRest(READY_COUNT);
-      window.clearTimeout(timeout);
-      finishReady();
-    })
-    .catch(() => {
-      window.clearTimeout(timeout);
-      finishReady();
-    });
+  window.setTimeout(finishReady, 8000);
 
   return ready;
 }
@@ -459,19 +439,64 @@ export function initHeroSequence() {
   fitCanvas();
 }
 
-export function setHeroFrameProgress(progress) {
-  const index = Math.round(Math.min(1, Math.max(0, progress)) * (FRAME_COUNT - 1));
+const progressIndex = (progress) =>
+  Math.round(Math.min(1, Math.max(0, progress)) * (FRAME_COUNT - 1));
 
-  if (index === playhead && painted !== -1) {
-    return;
+export function heroFrameReady(progress) {
+  return Boolean(frames[progressIndex(progress)]);
+}
+
+export function setHeroFrameProgress(progress, seek = false) {
+  const index = progressIndex(progress);
+
+  if (!started) {
+    base = framesBase();
+    started = true;
   }
 
-  if (index !== playhead) {
+  if (gate < 0 && painted < 0 && pendingSeek < 0) {
+    gate = index;
+  }
+
+  if (!seek && painted < 0) {
+    return false;
+  }
+
+  if (seek) {
+    focus = index;
+    pendingSeek = index;
     direction = index < playhead ? -1 : 1;
+    enqueueWindow();
+
+    if (!frames[index]) {
+      return false;
+    }
+
+    pendingSeek = -1;
+    paint(index);
+    openGate(index);
+    return true;
   }
 
-  playhead = index;
-  paintNearest(index);
-  noteScrub();
+  const step = index > painted ? 1 : -1;
+  let next = -1;
+
+  // სამიზნე კადრიდან პირდაპირ მიმდინარისკენ ვეძებთ უახლოეს მზა კადრს
+  for (let i = index; i !== painted; i -= step) {
+    if (frames[i]) {
+      next = i;
+      break;
+    }
+  }
+
+  focus = index;
+  direction = step;
   enqueueWindow();
+
+  if (next < 0) {
+    return false;
+  }
+
+  paint(next);
+  return true;
 }
