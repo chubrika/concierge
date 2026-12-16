@@ -99,7 +99,7 @@ export function initSections() {
   if (sections.length) {
     const observer = new IntersectionObserver(
       (entries) => {
-        if (scrollingTo !== null) {
+        if (scrollingTo !== null || ScrollTrigger.getById('hero-handoff')?.isActive) {
           return;
         }
 

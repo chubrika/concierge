@@ -1,8 +1,8 @@
 import '../styles/main.scss';
 import './modules/gsap.js';
-import { heroFramesReady } from './modules/hero-sequence.js';
+import { heroFramesReady, preloadRemainingFrames } from './modules/hero-sequence.js';
 import { initFooter } from './modules/footer.js';
-import { initLoader } from './modules/loader.js';
+import { initLoader, loaderHidden } from './modules/loader.js';
 import { initNavigation } from './modules/navigation.js';
 import { initHome } from './pages/home.js';
 
@@ -19,3 +19,9 @@ const pages = {
 };
 
 pages[page]?.();
+
+if (page === 'home') {
+  loaderHidden.then(() => {
+    preloadRemainingFrames();
+  });
+}

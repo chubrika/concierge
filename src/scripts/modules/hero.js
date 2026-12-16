@@ -57,6 +57,7 @@ export function initHeroHandoff() {
   let motion = null;
   let introToken = 0;
   let introDone = false;
+  let awaitUserScroll = false;
   let copyPhase = 'idle';
   let copyLock = null;
   const copyHeld = { cover: false, story: false };
@@ -428,10 +429,38 @@ export function initHeroHandoff() {
     return frame;
   };
 
+  const sectionIndex = (amount) => {
+    const { ranges } = scrollMap();
+    const storyVisible = copyMode === 'story' || (copyPhase === 'show' && copyLock === 'story');
+    const coverVisible = copyMode === 'cover' || (copyPhase === 'show' && copyLock === 'cover');
+
+    if (
+      storyVisible ||
+      amount >= ranges.storyHold[1] ||
+      (copyDismissed.story && amount >= ranges.storyHold[0])
+    ) {
+      return 2;
+    }
+
+    if (amount >= ranges.storyHold[0]) {
+      return 1;
+    }
+
+    if (
+      coverVisible ||
+      amount >= ranges.coverHold[1] ||
+      (copyDismissed.cover && amount >= ranges.coverHold[0])
+    ) {
+      return 1;
+    }
+
+    return 0;
+  };
+
   const renderScroll = (progress) => {
     if (copyPhase === 'hold' || copyPhase === 'show') {
       holdFrame(copyLock === 'story' ? storyFrame : rest, true);
-      setSectionFromScroll(copyLock === 'story' ? 1 : 0);
+      setSectionFromScroll(sectionIndex(copyProgress));
       return;
     }
 
@@ -455,18 +484,7 @@ export function initHeroHandoff() {
     }
 
     setCopy(mode);
-
-    if (amount >= ranges.handoff[0]) {
-      setSectionFromScroll(2);
-      return;
-    }
-
-    if (storyOn) {
-      setSectionFromScroll(1);
-      return;
-    }
-
-    setSectionFromScroll(0);
+    setSectionFromScroll(sectionIndex(amount));
   };
 
   const pinCopy = (zone) => {
@@ -535,7 +553,7 @@ export function initHeroHandoff() {
     scrollVelocity = 0;
     frameCarry = 0;
     holdFrame(frame, true);
-    setSectionFromScroll(zone === 'story' ? 1 : 0);
+    setSectionFromScroll(sectionIndex(copyProgress));
 
     copyHoldCall = gsap.delayedCall(COPY_HOLD_SECONDS, () => {
       copyHoldCall = null;
@@ -554,6 +572,7 @@ export function initHeroHandoff() {
         copyPhase = 'idle';
         copyLock = null;
       });
+      setSectionFromScroll(sectionIndex(copyProgress));
     });
 
     return true;
@@ -564,7 +583,8 @@ export function initHeroHandoff() {
       return;
     }
 
-    introDone = true;
+    const parked = window.scrollY <= 1;
+
     root.classList.remove('is-hero-intro');
     ScrollTrigger.refresh();
 
@@ -573,7 +593,7 @@ export function initHeroHandoff() {
     const anchor = (ranges.coverHold[0] + ranges.coverHold[1]) / 2;
     let progress = trigger?.progress ?? anchor;
 
-    if (trigger && window.scrollY <= 1) {
+    if (trigger && parked) {
       const y = trigger.start + (trigger.end - trigger.start) * anchor;
       const previous = root.style.scrollBehavior;
 
@@ -583,16 +603,28 @@ export function initHeroHandoff() {
       progress = anchor;
     }
 
+    const spot = progressAt(window.scrollY);
+
+    if (spot && (!parked || zoneAt(spot.amount) === 'cover')) {
+      progress = spot.amount;
+    }
+
     copyProgress = progress;
+    introDone = true;
     renderScroll(progress);
     copyReady = true;
 
-    if (window.scrollY > 1) {
-      const spot = progressAt(window.scrollY);
+    if (parked) {
+      awaitUserScroll = true;
+    }
 
-      if (spot) {
-        progress = spot.amount;
+    if (window.scrollY > 1) {
+      const landed = progressAt(window.scrollY);
+
+      if (landed) {
+        progress = landed.amount;
         holdFrame(frameAt(progress), true);
+        copyProgress = progress;
       }
 
       const zone = zoneAt(progress);
@@ -617,6 +649,7 @@ export function initHeroHandoff() {
 
       syncTitles(PANEL.cover, false);
       showScrolls();
+      setSectionFromScroll(1);
       animateOverlay(panels[PANEL.cover], true, true, () => {
         if (token !== introToken || introDone) {
           return;
@@ -691,6 +724,7 @@ export function initHeroHandoff() {
     }
 
     if (spot) {
+      holdFrame(frameAt(spot.amount), true);
       renderScroll(spot.amount);
     }
   };
@@ -699,6 +733,8 @@ export function initHeroHandoff() {
     const trigger = ScrollTrigger.getById('hero-handoff');
     const previous = root.style.scrollBehavior;
     let y = absolute;
+
+    awaitUserScroll = false;
 
     if (typeof progress === 'number' && trigger) {
       y = trigger.start + (trigger.end - trigger.start) * clamp01(progress);
@@ -723,6 +759,16 @@ export function initHeroHandoff() {
       ease: 'power2.out',
       overwrite: true,
       lazy: false,
+      onUpdate: () => {
+        const spot = progressAt(window.scrollY);
+
+        if (!spot) {
+          return;
+        }
+
+        holdFrame(frameAt(spot.amount), true);
+        setSectionFromScroll(sectionIndex(spot.amount));
+      },
       onComplete: () => {
         root.style.scrollBehavior = previous;
         endCopyTravel(token);
@@ -750,7 +796,7 @@ export function initHeroHandoff() {
       root.classList.toggle('is-section-nav', self.isActive);
     },
     onUpdate: (self) => {
-      if (!introDone) {
+      if (!introDone || awaitUserScroll) {
         return;
       }
 
@@ -795,23 +841,19 @@ export function initHeroHandoff() {
     }
 
     const { ranges } = scrollMap();
+    const middle = (band) => (band[0] + band[1]) / 2;
 
-    if (index <= PANEL.cover) {
-      scrollPage((ranges.coverHold[0] + ranges.coverHold[1]) / 2);
+    if (index <= 0) {
+      scrollPage(null, 0);
       return;
     }
 
-    if (index === PANEL.story) {
-      scrollPage(ranges.storyHold[0]);
+    if (index === 1) {
+      scrollPage(middle(ranges.coverHold));
       return;
     }
 
-    if (services instanceof HTMLElement) {
-      scrollPage(null, shell.getBoundingClientRect().top + window.scrollY);
-      return;
-    }
-
-    scrollPage(ranges.handoff[0]);
+    scrollPage(middle(ranges.storyHold));
   });
 
   const wheelPixels = (event) => {
@@ -1000,6 +1042,8 @@ export function initHeroHandoff() {
       return;
     }
 
+    awaitUserScroll = false;
+
     if (copyPhase !== 'idle') {
       if (event.cancelable) {
         event.preventDefault();
@@ -1041,6 +1085,11 @@ export function initHeroHandoff() {
       return;
     }
 
+    if (awaitUserScroll) {
+      copyProgress = spot.amount;
+      return;
+    }
+
     if (copyPhase !== 'idle') {
       if (copyLock && Math.abs(window.scrollY - copyLockY) > 1) {
         pinCopy(copyLock);
@@ -1051,7 +1100,7 @@ export function initHeroHandoff() {
 
     const { amount } = spot;
 
-    if (amount !== copyProgress) {
+    if (Math.abs(amount - copyProgress) > 0.001) {
       releaseShownCopy();
     }
 
