@@ -6,6 +6,12 @@ import { initLoader, loaderHidden } from './modules/loader.js';
 import { initNavigation } from './modules/navigation.js';
 import { initHome } from './pages/home.js';
 
+if ('scrollRestoration' in window.history) {
+  window.history.scrollRestoration = 'manual';
+}
+
+window.scrollTo(0, 0);
+
 const page = document.body?.dataset.page ?? 'home';
 
 document.documentElement.dataset.page = page;
