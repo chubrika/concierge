@@ -6,7 +6,7 @@ const HANDOFF_FRAME = 92490;
 
 const frameIndex = (frame) => Math.min(FRAME_COUNT - 1, Math.max(0, frame - FRAME_START));
 const MAX_DPR = 1.25;
-const DECODE_AHEAD = 12;
+const DECODE_AHEAD = 16;
 const DECODE_BEHIND = 4;
 const FETCH_AHEAD = 120;
 const FETCH_BEHIND = 60;
@@ -17,6 +17,7 @@ const blobs = new Array(FRAME_COUNT);
 const frames = new Array(FRAME_COUNT);
 const failed = new Set();
 const retries = [];
+const retryAfter = [];
 const queue = [];
 const queued = new Set();
 const inflight = new Set();
@@ -215,6 +216,9 @@ const finishDecode = (index, source) => {
       pendingSeek = index === pendingSeek ? -1 : pendingSeek;
       paint(index);
       openGate(index);
+    }else if (index === focus && painted >= 0) {
+      // სამიზნე კადრი სქროლის დასრულების შემდეგ მოვიდა: ახლავე დავხატოთ
+      paint(index);
     }
   }
 
@@ -273,7 +277,8 @@ const ensureBlob = (index) => {
     blobs[index] ||
     failed.has(index) ||
     blobInflight.has(index) ||
-    blobInflight.size >= FETCH_LIMIT
+    blobInflight.size >= FETCH_LIMIT ||
+    performance.now() < (retryAfter[index] || 0)
   ) {
     return;
   }
@@ -290,7 +295,13 @@ const ensureBlob = (index) => {
       if (retries[index] >= 3) {
         failed.add(index);
         openGate(index);
+        return;
       }
+
+      const delay = 500 * retries[index];
+
+      retryAfter[index] = performance.now() + delay;
+      window.setTimeout(() => enqueueWindow(), delay);
     })
     .finally(() => {
       blobInflight.delete(index);
