@@ -47,6 +47,7 @@ export function initHeroHandoff() {
 
   const PANEL = { cover: 0, story: 1 };
   const INTRO_FPS = 24;
+  const COPY_HOLD_SECONDS = 2;
   const rest = heroIntroProgress;
   const storyFrame = heroStoryProgress;
   const handoffFrame = heroHandoffProgress;
@@ -54,6 +55,17 @@ export function initHeroHandoff() {
   let motion = null;
   let introToken = 0;
   let introDone = false;
+  let copyPhase = 'idle';
+  let copyLock = null;
+  const copyHeld = { cover: false, story: false };
+  const copyDismissed = { cover: false, story: false };
+  let copyReady = false;
+  let copyTravel = false;
+  let copyTravelToken = 0;
+  let copyHoldCall = null;
+  let copyLockY = 0;
+  let copyProgress = 0;
+  let copyPinning = false;
 
   panels.forEach((panel) => {
     const lines = linesIn(panel);
@@ -102,12 +114,31 @@ export function initHeroHandoff() {
     });
   };
 
-  const animateOverlay = (panel, shade, showLines, onDone) => {
+  const animateOverlay = (panel, shade, showLines, onDone, slowHide = false) => {
     const texts = linesIn(panel);
 
     motion?.kill();
 
     const canMove = texts.length > 0 || Boolean(vignette);
+    let textY = '110%';
+    let textDuration = 0.38;
+    let textEase = 'power2.in';
+    let textStagger = 0.07;
+    let shadeDuration = 0.6;
+    let shadeEase = 'power2.out';
+
+    if (showLines) {
+      textY = '0%';
+      textDuration = 0.55;
+      textEase = 'power2.out';
+      textStagger = 0.12;
+    } else if (slowHide) {
+      textDuration = 1.5;
+      textEase = 'power2.inOut';
+      textStagger = 0.04;
+      shadeDuration = 1.5;
+      shadeEase = 'power2.inOut';
+    }
 
     motion = gsap.timeline({
       onComplete: () => {
@@ -119,10 +150,10 @@ export function initHeroHandoff() {
       motion.to(
         texts,
         {
-          y: showLines ? '0%' : '110%',
-          stagger: showLines ? 0.12 : 0.07,
-          duration: showLines ? 0.55 : 0.38,
-          ease: showLines ? 'power2.out' : 'power2.in',
+          y: textY,
+          stagger: textStagger,
+          duration: textDuration,
+          ease: textEase,
         },
         0,
       );
@@ -134,8 +165,8 @@ export function initHeroHandoff() {
         {
           opacity: shade ? 1 : 0,
           scale: shade ? 1 : 1.06,
-          duration: 0.6,
-          ease: 'power2.out',
+          duration: shadeDuration,
+          ease: shadeEase,
         },
         0,
       );
@@ -198,6 +229,54 @@ export function initHeroHandoff() {
 
   const mix = (from, to, amount) => from + (to - from) * amount;
 
+  const copyBands = () => {
+    const { ranges } = scrollMap();
+
+    return {
+      cover: ranges.coverHold,
+      story: ranges.storyHold,
+    };
+  };
+
+  const inBand = (amount, band) => amount >= band[0] && amount < band[1];
+
+  const crossesBand = (from, to, band) =>
+    (from < band[0] && to >= band[1]) || (from >= band[1] && to < band[0]);
+
+  const bandAnchor = (band) => (band[0] + band[1]) / 2;
+
+  const zoneOnPath = (from, to) => {
+    const bands = copyBands();
+    const names = to >= from ? ['cover', 'story'] : ['story', 'cover'];
+
+    return (
+      names.find((name) => {
+        if (copyHeld[name]) {
+          return false;
+        }
+
+        const band = bands[name];
+
+        return inBand(from, band) || inBand(to, band) || crossesBand(from, to, band);
+      }) || null
+    );
+  };
+
+  const handoffSpan = (trigger) => trigger.end - trigger.start || 1;
+
+  const progressAt = (y) => {
+    const trigger = ScrollTrigger.getById('hero-handoff');
+
+    if (!trigger) {
+      return null;
+    }
+
+    return {
+      trigger,
+      amount: clamp01((y - trigger.start) / handoffSpan(trigger)),
+    };
+  };
+
   const runway = document.createElement('div');
   const shell = document.createElement('div');
 
@@ -239,8 +318,9 @@ export function initHeroHandoff() {
 
   let copyMode = null;
 
-  const setCopy = (mode) => {
+  const setCopy = (mode, onDone) => {
     if (mode === copyMode) {
+      onDone?.();
       return;
     }
 
@@ -254,7 +334,9 @@ export function initHeroHandoff() {
       syncTitles(PANEL.cover, true);
 
       if (previous) {
-        animateOverlay(panel, false, false);
+        animateOverlay(panel, false, false, onDone, previous === 'cover' || previous === 'story');
+      } else {
+        onDone?.();
       }
 
       return;
@@ -265,10 +347,21 @@ export function initHeroHandoff() {
 
     gsap.set(linesIn(panels[other]), { y: '110%' });
     syncTitles(active, false);
-    animateOverlay(panels[active], true, true);
+    animateOverlay(panels[active], true, true, onDone);
   };
 
   const renderScroll = (progress) => {
+    if (copyPhase === 'show') {
+      glideFrame(copyLock === 'story' ? storyFrame : rest);
+
+      if (copyLock) {
+        setCopy(copyLock);
+      }
+
+      setSectionFromScroll(copyLock === 'story' ? 1 : 0);
+      return;
+    }
+
     const amount = clamp01(progress);
     const { ranges } = scrollMap();
     let frame = mix(0, rest, unit(amount, ranges.rewind));
@@ -278,15 +371,20 @@ export function initHeroHandoff() {
     } else if (amount >= ranges.scrubClose[0]) {
       frame = mix(storyFrame, handoffFrame, unit(amount, ranges.scrubClose));
     } else if (amount >= ranges.scrubStory[0]) {
-      frame = amount < ranges.storyHold[0] ? mix(rest, storyFrame, unit(amount, ranges.scrubStory)) : storyFrame;
+      frame =
+        amount < ranges.storyHold[0]
+          ? mix(rest, storyFrame, unit(amount, ranges.scrubStory))
+          : storyFrame;
     } else if (amount >= ranges.coverHold[0]) {
       frame = rest;
     }
 
     glideFrame(frame);
 
-    const storyOn = amount >= ranges.storyHold[0] && amount < ranges.storyHold[1];
-    const coverOn = amount >= ranges.coverHold[0] && amount < ranges.coverHold[1];
+    const storyOn =
+      !copyDismissed.story && amount >= ranges.storyHold[0] && amount < ranges.storyHold[1];
+    const coverOn =
+      !copyDismissed.cover && amount >= ranges.coverHold[0] && amount < ranges.coverHold[1];
     let mode = 'none';
 
     if (storyOn) {
@@ -310,6 +408,89 @@ export function initHeroHandoff() {
     setSectionFromScroll(0);
   };
 
+  const pinCopy = (zone) => {
+    if (copyPinning) {
+      return;
+    }
+
+    const spot = progressAt(window.scrollY);
+    const band = copyBands()[zone];
+
+    if (!spot || !band) {
+      return;
+    }
+
+    const anchor = bandAnchor(band);
+    const nextY = spot.trigger.start + handoffSpan(spot.trigger) * anchor;
+    const previous = root.style.scrollBehavior;
+
+    copyPinning = true;
+    copyLockY = nextY;
+    copyProgress = anchor;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, nextY);
+    root.style.scrollBehavior = previous;
+    copyPinning = false;
+  };
+
+  const stopCopyLock = () => {
+    copyHoldCall?.kill();
+    copyHoldCall = null;
+
+    if (copyPhase !== 'idle') {
+      motion?.kill();
+    }
+
+    copyPhase = 'idle';
+    copyLock = null;
+  };
+
+  const resetCopyVisits = () => {
+    copyHeld.cover = false;
+    copyHeld.story = false;
+    copyDismissed.cover = false;
+    copyDismissed.story = false;
+  };
+
+  const beginCopyLock = (zone) => {
+    if (copyPhase !== 'idle' || !zone || copyHeld[zone] || copyTravel || !copyReady) {
+      return;
+    }
+
+    if (!ScrollTrigger.getById('hero-handoff')) {
+      return;
+    }
+
+    const panel = panels[PANEL[zone]];
+    const other = zone === 'cover' ? 'story' : 'cover';
+
+    if (copyMode !== zone) {
+      gsap.set(linesIn(panel), { y: '110%' });
+    }
+
+    copyHeld[other] = false;
+    copyDismissed[other] = false;
+    copyLock = zone;
+    copyPhase = 'show';
+    copyHoldCall?.kill();
+    pinCopy(zone);
+    renderScroll(bandAnchor(copyBands()[zone]));
+
+    copyHoldCall = gsap.delayedCall(COPY_HOLD_SECONDS, () => {
+      copyHoldCall = null;
+
+      if (copyPhase !== 'show') {
+        return;
+      }
+
+      copyHeld[zone] = true;
+      copyDismissed[zone] = true;
+      copyPhase = 'idle';
+      copyLock = null;
+      setCopy('none');
+    });
+  };
+
   const finishIntro = () => {
     if (introDone) {
       return;
@@ -326,12 +507,17 @@ export function initHeroHandoff() {
 
     if (trigger && window.scrollY <= 1) {
       const y = trigger.start + (trigger.end - trigger.start) * anchor;
+      const previous = root.style.scrollBehavior;
 
+      root.style.scrollBehavior = 'auto';
       window.scrollTo(0, y);
+      root.style.scrollBehavior = previous;
       progress = anchor;
     }
 
+    copyProgress = progress;
     renderScroll(progress);
+    copyReady = true;
   };
 
   const showIntro = () => {
@@ -385,6 +571,23 @@ export function initHeroHandoff() {
     });
   };
 
+  const endCopyTravel = (token) => {
+    if (token !== copyTravelToken) {
+      return;
+    }
+
+    copyTravel = false;
+    resetCopyVisits();
+
+    const spot = progressAt(window.scrollY);
+
+    copyProgress = spot?.amount ?? copyProgress;
+
+    if (spot) {
+      renderScroll(spot.amount);
+    }
+  };
+
   const scrollPage = (progress, absolute) => {
     const trigger = ScrollTrigger.getById('hero-handoff');
     const previous = root.style.scrollBehavior;
@@ -398,6 +601,12 @@ export function initHeroHandoff() {
       return;
     }
 
+    stopCopyLock();
+    copyTravelToken += 1;
+    const token = copyTravelToken;
+
+    copyTravel = true;
+    resetCopyVisits();
     root.style.scrollBehavior = 'auto';
 
     gsap.to(window, {
@@ -408,9 +617,11 @@ export function initHeroHandoff() {
       lazy: false,
       onComplete: () => {
         root.style.scrollBehavior = previous;
+        endCopyTravel(token);
       },
       onInterrupt: () => {
         root.style.scrollBehavior = previous;
+        endCopyTravel(token);
       },
     });
   };
@@ -483,6 +694,196 @@ export function initHeroHandoff() {
 
     scrollPage(ranges.handoff[0]);
   });
+
+  const wheelPixels = (event) => {
+    let delta = event.deltaY;
+
+    if (event.deltaMode === 1) {
+      delta *= 16;
+    } else if (event.deltaMode === 2) {
+      delta *= window.innerHeight || 1;
+    }
+
+    return delta;
+  };
+
+  const keyScrollDelta = (event) => {
+    const page = window.innerHeight || 1;
+
+    switch (event.key) {
+      case 'ArrowDown':
+        return 48;
+      case 'ArrowUp':
+        return -48;
+      case 'PageDown':
+        return page;
+      case 'PageUp':
+        return -page;
+      case ' ':
+        return event.shiftKey ? -page : page;
+      case 'Home':
+        return -page * 50;
+      case 'End':
+        return page * 50;
+      default:
+        return 0;
+    }
+  };
+
+  const blockCopyScroll = (event, delta) => {
+    if (!copyReady || copyTravel || delta === 0) {
+      return;
+    }
+
+    if (copyPhase !== 'idle') {
+      if (event.cancelable) {
+        event.preventDefault();
+      }
+
+      if (copyLock) {
+        pinCopy(copyLock);
+      }
+
+      return;
+    }
+
+    const spot = progressAt(window.scrollY);
+
+    if (!spot) {
+      return;
+    }
+
+    const next = clamp01(spot.amount + delta / handoffSpan(spot.trigger));
+    const zone = zoneOnPath(spot.amount, next);
+
+    if (!zone) {
+      return;
+    }
+
+    if (event.cancelable) {
+      event.preventDefault();
+    }
+
+    beginCopyLock(zone);
+  };
+
+  const onCopyScroll = () => {
+    if (!copyReady || copyTravel || copyPinning) {
+      return;
+    }
+
+    const spot = progressAt(window.scrollY);
+
+    if (!spot) {
+      return;
+    }
+
+    if (copyPhase !== 'idle') {
+      if (copyLock && Math.abs(window.scrollY - copyLockY) > 1) {
+        pinCopy(copyLock);
+      }
+
+      return;
+    }
+
+    const { amount } = spot;
+    const zone = zoneOnPath(copyProgress, amount);
+
+    if (zone) {
+      beginCopyLock(zone);
+      return;
+    }
+
+    const bands = copyBands();
+
+    ['cover', 'story'].forEach((name) => {
+      if (!inBand(amount, bands[name])) {
+        copyHeld[name] = false;
+        copyDismissed[name] = false;
+      }
+    });
+
+    copyProgress = amount;
+  };
+
+  window.addEventListener(
+    'wheel',
+    (event) => {
+      if (event.ctrlKey || event.metaKey) {
+        return;
+      }
+
+      blockCopyScroll(event, wheelPixels(event));
+    },
+    { passive: false },
+  );
+
+  let touchY = null;
+
+  window.addEventListener(
+    'touchstart',
+    (event) => {
+      touchY = event.touches[0]?.clientY ?? null;
+    },
+    { passive: true },
+  );
+
+  window.addEventListener(
+    'touchmove',
+    (event) => {
+      if (touchY === null) {
+        return;
+      }
+
+      const y = event.touches[0]?.clientY ?? touchY;
+      const delta = touchY - y;
+
+      touchY = y;
+      blockCopyScroll(event, delta);
+    },
+    { passive: false },
+  );
+
+  window.addEventListener(
+    'touchend',
+    () => {
+      touchY = null;
+    },
+    { passive: true },
+  );
+
+  window.addEventListener(
+    'touchcancel',
+    () => {
+      touchY = null;
+    },
+    { passive: true },
+  );
+
+  window.addEventListener('keydown', (event) => {
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
+      return;
+    }
+
+    const { target } = event;
+
+    if (
+      target instanceof Element &&
+      target.closest('a, button, input, textarea, select, [contenteditable="true"]')
+    ) {
+      return;
+    }
+
+    const delta = keyScrollDelta(event);
+
+    if (!delta) {
+      return;
+    }
+
+    blockCopyScroll(event, delta);
+  });
+
+  window.addEventListener('scroll', onCopyScroll, { capture: true, passive: true });
 
   loaderHidden.then(() => {
     if (window.scrollY > 1) {
