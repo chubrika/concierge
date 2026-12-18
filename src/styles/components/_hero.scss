@@ -200,6 +200,39 @@ canvas.hero__media {
   background: transparent;
 }
 
+.hero__wait {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.hero__wait-ring {
+  width: 48px;
+  height: 48px;
+  border: 2px solid rgb(255 255 255 / 28%);
+  border-top-color: color('white');
+  border-radius: 50%;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 55%));
+  animation: hero-wait-spin 0.75s linear infinite;
+}
+
+.hero__wait-label {
+  @include visually-hidden;
+}
+
+@keyframes hero-wait-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 html.is-hero-intro,
 html.is-hero-intro body {
   overflow: hidden;
@@ -239,7 +272,8 @@ html.is-hero-intro body {
     transform: none;
   }
 
-  .hero__scroll-line {
+  .hero__scroll-line,
+  .hero__wait-ring {
     animation: none;
   }
 }

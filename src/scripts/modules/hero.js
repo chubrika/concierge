@@ -191,10 +191,85 @@ export function initHeroHandoff() {
   const clamp01 = (value) => Math.min(1, Math.max(0, value));
 
   const frameState = { value: rest };
+  const frameWait = stage.querySelector('[data-hero-wait]');
   let shownIndex = -1;
   let scrollVelocity = 0;
   let frameCarry = 0;
   let lastTick = 0;
+  let frameBlocked = false;
+  let frameLocking = false;
+  let frameLockY = 0;
+  let frameWaitShow = 0;
+  let frameWaitHide = 0;
+
+  const paintFrameWait = (visible) => {
+    if (!(frameWait instanceof HTMLElement)) {
+      return;
+    }
+
+    frameWait.hidden = !visible;
+  };
+
+  const setFrameWait = (blocked) => {
+    if (frameBlocked === blocked) {
+      if (blocked) {
+        window.clearTimeout(frameWaitHide);
+      }
+
+      return;
+    }
+
+    frameBlocked = blocked;
+
+    if (blocked) {
+      frameLockY = window.scrollY;
+      window.clearTimeout(frameWaitHide);
+      frameWaitHide = 0;
+
+      if (!frameWaitShow) {
+        frameWaitShow = window.setTimeout(() => {
+          frameWaitShow = 0;
+
+          if (frameBlocked) {
+            paintFrameWait(true);
+          }
+        }, 100);
+      }
+
+      return;
+    }
+
+    window.clearTimeout(frameWaitShow);
+    frameWaitShow = 0;
+
+    if (frameWait instanceof HTMLElement && !frameWait.hidden) {
+      frameWaitHide = window.setTimeout(() => {
+        frameWaitHide = 0;
+
+        if (!frameBlocked) {
+          paintFrameWait(false);
+        }
+      }, 140);
+
+      return;
+    }
+
+    paintFrameWait(false);
+  };
+
+  const pinFrameWait = () => {
+    if (frameLocking || !frameBlocked || Math.abs(window.scrollY - frameLockY) <= 1) {
+      return;
+    }
+
+    const previous = root.style.scrollBehavior;
+
+    frameLocking = true;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, frameLockY);
+    root.style.scrollBehavior = previous;
+    frameLocking = false;
+  };
 
   const holdFrame = (value, seek = false) => {
     const next = clamp01(value);
@@ -958,6 +1033,7 @@ export function initHeroHandoff() {
       }
 
       scrollToAmount(spot, nextAmount);
+      setFrameWait(false);
       return true;
     }
 
@@ -971,9 +1047,14 @@ export function initHeroHandoff() {
     const progress = nextIndex / last;
 
     if (!setHeroFrameProgress(progress)) {
+      if (introDone) {
+        setFrameWait(true);
+      }
+
       return false;
     }
 
+    setFrameWait(false);
     shownIndex = nextIndex;
     frameState.value = progress;
     scrollToAmount(spot, amountForIndex(nextIndex));
@@ -1000,8 +1081,11 @@ export function initHeroHandoff() {
     if (!dt || !copyReady || copyTravel || copyPhase !== 'idle') {
       scrollVelocity = 0;
       frameCarry = 0;
+      setFrameWait(false);
       return;
     }
+
+    pinFrameWait();
 
     scrollVelocity *= Math.exp(-drag * dt);
 
@@ -1075,6 +1159,11 @@ export function initHeroHandoff() {
   };
 
   const onCopyScroll = () => {
+    if (frameBlocked) {
+      pinFrameWait();
+      return;
+    }
+
     if (!copyReady || copyTravel || copyPinning) {
       return;
     }
