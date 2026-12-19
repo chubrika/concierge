@@ -7,8 +7,9 @@ const HANDOFF_FRAME = 92490;
 const frameIndex = (frame) => Math.min(FRAME_COUNT - 1, Math.max(0, frame - FRAME_START));
 const INTRO_LAST = frameIndex(INTRO_FRAME);
 const MAX_DPR = 1.25;
-const DECODE_AHEAD = 24;
-const DECODE_BEHIND = 4;
+const MAX_DECODE_WIDTH = 1440;
+const DECODE_AHEAD = 48;
+const DECODE_BEHIND = 8;
 const FETCH_AHEAD = 120;
 const FETCH_BEHIND = 60;
 const DECODE_LIMIT = 4;
@@ -120,7 +121,7 @@ const decodeWidth = () => {
   const cssWidth = Math.max(canvas?.clientWidth || 0, 960);
   const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
 
-  return Math.max(1, Math.round(cssWidth * dpr));
+  return Math.max(1, Math.min(MAX_DECODE_WIDTH, Math.round(cssWidth * dpr)));
 };
 
 const loadBlob = (index, priority = 'low') => {
@@ -211,7 +212,7 @@ const decodeBlob = (blob) => {
 
   return createImageBitmap(blob, {
     resizeWidth: decodeWidth(),
-    resizeQuality: 'medium',
+    resizeQuality: 'low',
   }).catch(() => createImageBitmap(blob).catch(() => decodeWithImage(blob)));
 };
 
@@ -311,11 +312,7 @@ const decodeFrame = (index) => {
 };
 
 pump = () => {
-  const startOne = () => {
-    if (decoding >= DECODE_LIMIT) {
-      return;
-    }
-
+  while (decoding < DECODE_LIMIT) {
     const index = takeNext();
 
     if (index === undefined) {
@@ -323,10 +320,7 @@ pump = () => {
     }
 
     decodeFrame(index);
-  };
-
-  startOne();
-  startOne();
+  }
 };
 
 const enqueueIndex = (index) => {
@@ -675,28 +669,19 @@ export function setHeroFrameProgress(progress, seek = false) {
   }
 
   const step = index > painted ? 1 : -1;
-  let next = -1;
-
-  // სამიზნე კადრიდან პირდაპირ მიმდინარისკენ ვეძებთ უახლოეს მზა კადრს
-  for (let i = index; i !== painted; i -= step) {
-    if (frames[i]) {
-      next = i;
-      break;
-    }
-  }
 
   focus = index;
   direction = step;
   enqueueWindow();
 
-  if (!frames[index] && blobs[index]) {
-    decodeFrame(index);
-  }
+  if (!frames[index]) {
+    if (blobs[index]) {
+      decodeFrame(index);
+    }
 
-  if (next < 0) {
     return false;
   }
 
-  paint(next);
+  paint(index);
   return true;
 }

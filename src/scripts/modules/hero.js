@@ -309,12 +309,12 @@ export function initHeroHandoff() {
     const viewport = window.innerHeight;
 
     return [
-      ['rewind', viewport * 0.95],
-      ['coverHold', viewport * 0.55],
-      ['scrubStory', viewport * 1.7],
-      ['storyHold', viewport * 0.55],
-      ['scrubClose', viewport * 1.85],
-      ['handoff', viewport * 1.35],
+      ['rewind', viewport * 0.7],
+      ['coverHold', viewport * 0.42],
+      ['scrubStory', viewport * 1.15],
+      ['storyHold', viewport * 0.42],
+      ['scrubClose', viewport * 1.2],
+      ['handoff', viewport * 0.9],
     ];
   };
 
