@@ -49,7 +49,8 @@ export function initHeroHandoff() {
   const PANEL = { cover: 0, story: 1 };
   const INTRO_FPS = 24;
   const SCROLL_FPS = 120;
-  const COPY_HOLD_SECONDS = 2;
+  const TRAVEL_FPS = 120;
+  const COPY_HOLD_SECONDS = 1;
   const rest = heroIntroProgress;
   const storyFrame = heroStoryProgress;
   const handoffFrame = heroHandoffProgress;
@@ -65,6 +66,10 @@ export function initHeroHandoff() {
   let copyReady = false;
   let copyTravel = false;
   let copyTravelToken = 0;
+  let travelIndex = -1;
+  let travelCarry = 0;
+  let travelBehavior = '';
+  let travelZone = null;
   let copyHoldCall = null;
   let copyLockY = 0;
   let copyProgress = 0;
@@ -348,7 +353,11 @@ export function initHeroHandoff() {
     };
   };
 
-  const inBand = (amount, band) => amount >= band[0] && amount < band[1];
+  const inBand = (amount, band) => {
+    const slop = 2 / (scrollMap().total || 1);
+
+    return amount >= band[0] - slop && amount < band[1];
+  };
 
   const zoneAt = (amount) => {
     const bands = copyBands();
@@ -546,10 +555,8 @@ export function initHeroHandoff() {
       return;
     }
 
-    const storyOn =
-      !copyDismissed.story && amount >= ranges.storyHold[0] && amount < ranges.storyHold[1];
-    const coverOn =
-      !copyDismissed.cover && amount >= ranges.coverHold[0] && amount < ranges.coverHold[1];
+    const storyOn = !copyDismissed.story && inBand(amount, ranges.storyHold);
+    const coverOn = !copyDismissed.cover && inBand(amount, ranges.coverHold);
     let mode = 'none';
 
     if (storyOn) {
@@ -792,7 +799,9 @@ export function initHeroHandoff() {
 
     copyProgress = spot?.amount ?? copyProgress;
 
-    const zone = spot ? zoneAt(spot.amount) : null;
+    const zone = (spot ? zoneAt(spot.amount) : null) || travelZone;
+
+    travelZone = null;
 
     if (zone && beginCopyLock(zone)) {
       return;
@@ -804,55 +813,50 @@ export function initHeroHandoff() {
     }
   };
 
-  const scrollPage = (progress, absolute) => {
-    const trigger = ScrollTrigger.getById('hero-handoff');
-    const previous = root.style.scrollBehavior;
-    let y = absolute;
-
-    awaitUserScroll = false;
-
-    if (typeof progress === 'number' && trigger) {
-      y = trigger.start + (trigger.end - trigger.start) * clamp01(progress);
-    }
-
-    if (typeof y !== 'number') {
+  const finishTravel = (token) => {
+    if (token !== copyTravelToken) {
       return;
     }
 
+    root.style.scrollBehavior = travelBehavior;
+    travelIndex = -1;
+    travelCarry = 0;
+    endCopyTravel(token);
+  };
+
+  const travelTargetIndex = (progress, absolute) => {
+    const last = heroFrameCount - 1;
+
+    if (typeof absolute === 'number' && absolute <= 0 && typeof progress !== 'number') {
+      return 0;
+    }
+
+    if (typeof progress === 'number') {
+      return Math.round(frameAt(progress) * last);
+    }
+
+    const spot = typeof absolute === 'number' ? progressAt(absolute) : progressAt(window.scrollY);
+
+    return Math.round(frameAt(spot ? spot.amount : 0) * last);
+  };
+
+  const scrollPage = (progress, absolute) => {
+    awaitUserScroll = false;
     stopCopyLock();
     bareFrame();
+    gsap.killTweensOf(window);
     copyTravelToken += 1;
-    const token = copyTravelToken;
-
     copyTravel = true;
+    travelIndex = travelTargetIndex(progress, absolute);
+    travelCarry = 1;
+    travelBehavior = root.style.scrollBehavior;
+    travelZone = typeof progress === 'number' ? zoneAt(progress) : null;
     resetCopyVisits();
     root.style.scrollBehavior = 'auto';
 
-    gsap.to(window, {
-      scrollTo: { y, autoKill: false },
-      duration: 1.25,
-      ease: 'power2.out',
-      overwrite: true,
-      lazy: false,
-      onUpdate: () => {
-        const spot = progressAt(window.scrollY);
-
-        if (!spot) {
-          return;
-        }
-
-        holdFrame(frameAt(spot.amount), true);
-        setSectionFromScroll(sectionIndex(spot.amount));
-      },
-      onComplete: () => {
-        root.style.scrollBehavior = previous;
-        endCopyTravel(token);
-      },
-      onInterrupt: () => {
-        root.style.scrollBehavior = previous;
-        endCopyTravel(token);
-      },
-    });
+    if (shownIndex < 0) {
+      holdFrame(0, true);
+    }
   };
 
   layoutRunway();
@@ -911,8 +915,11 @@ export function initHeroHandoff() {
     cancelIntro();
 
     if (!introDone) {
-      holdFrame(rest, true);
-      finishIntro();
+      introDone = true;
+      copyReady = true;
+      awaitUserScroll = false;
+      root.classList.remove('is-hero-intro');
+      ScrollTrigger.refresh();
     }
 
     const { ranges } = scrollMap();
@@ -991,9 +998,7 @@ export function initHeroHandoff() {
 
   const holdStep = (amount) => {
     const { ranges } = scrollMap();
-    const band = [ranges.coverHold, ranges.storyHold].find(
-      (item) => amount >= item[0] && amount < item[1],
-    );
+    const band = [ranges.coverHold, ranges.storyHold].find((item) => inBand(amount, item));
 
     if (!band) {
       return 0;
@@ -1078,7 +1083,49 @@ export function initHeroHandoff() {
 
     lastTick = now;
 
-    if (!dt || !copyReady || copyTravel || copyPhase !== 'idle') {
+    if (copyTravel) {
+      scrollVelocity = 0;
+      frameCarry = 0;
+
+      if (!dt || travelIndex < 0) {
+        return;
+      }
+
+      if (shownIndex === travelIndex) {
+        setFrameWait(false);
+        finishTravel(copyTravelToken);
+        return;
+      }
+
+      travelCarry = Math.min(1, travelCarry + TRAVEL_FPS * dt);
+
+      if (travelCarry < 1) {
+        return;
+      }
+
+      const direction = travelIndex > shownIndex ? 1 : -1;
+
+      if (!stepHero(direction)) {
+        return;
+      }
+
+      travelCarry -= 1;
+
+      const spot = progressAt(window.scrollY);
+
+      if (spot) {
+        setSectionFromScroll(sectionIndex(spot.amount));
+      }
+
+      if (shownIndex === travelIndex) {
+        setFrameWait(false);
+        finishTravel(copyTravelToken);
+      }
+
+      return;
+    }
+
+    if (!dt || !copyReady || copyPhase !== 'idle') {
       scrollVelocity = 0;
       frameCarry = 0;
       setFrameWait(false);
